@@ -37,11 +37,11 @@ const icons = {
   info: Info,
 };
 
-const iconColors = {
-  success: "text-[var(--color-success)]",
-  error: "text-[var(--color-danger)]",
-  warning: "text-[var(--color-warning)]",
-  info: "text-[var(--color-info)]",
+const variantStyles: Record<ToastVariant, string> = {
+  success: "bg-[#ffe17c] text-black",
+  error: "bg-[#ff5f57] text-black",
+  warning: "bg-[#ffe17c] text-black",
+  info: "bg-[#b7c6c2] text-black",
 };
 
 let toastId = 0;
@@ -83,7 +83,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       value={{ toast: addToast, success, error, warning, info }}
     >
       {children}
-      {/* Toast container — sits above mobile bottom nav */}
       <div
         className={cn(
           "fixed z-[200] flex flex-col-reverse gap-2 max-w-sm w-[calc(100%-2rem)] sm:w-full pointer-events-none",
@@ -120,19 +119,21 @@ function ToastItem({
   return (
     <div
       className={cn(
-        "pointer-events-auto flex items-start gap-3 px-4 py-3.5 rounded-2xl border shadow-lg glass-strong",
-        "animate-[fade-up_250ms_var(--ease-out-expo)] border-[var(--color-border)]"
+        "pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-xl border-2 border-black shadow-[4px_4px_0px_0px_#000]",
+        "animate-[fade-up_220ms_var(--ease-out-expo)] font-bold",
+        variantStyles[toast.variant]
       )}
       role="alert"
     >
-      <Icon size={18} className={cn("shrink-0 mt-0.5", iconColors[toast.variant])} />
-      <p className="flex-1 text-sm text-[var(--color-text-primary)] leading-snug">{toast.message}</p>
+      <Icon size={18} strokeWidth={2.5} className="shrink-0 mt-0.5 text-black" />
+      <p className="flex-1 text-sm text-black leading-snug">{toast.message}</p>
       <button
+        type="button"
         onClick={() => onDismiss(toast.id)}
-        className="shrink-0 p-1.5 -m-1 rounded-lg text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors touch-target"
+        className="shrink-0 p-1 rounded-md border-2 border-black bg-white text-black"
         aria-label="Dismiss"
       >
-        <X size={14} />
+        <X size={13} strokeWidth={2.5} />
       </button>
     </div>
   );

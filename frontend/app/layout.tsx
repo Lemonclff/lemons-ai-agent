@@ -5,9 +5,9 @@ import { ToastProvider } from "@/components/ui/toast";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Lemon's AI Dashboard",
+  title: "Lemon's AI — Lumina Neo-Brutalist Quant & AI Hub",
   description:
-    "Nutrition tracker, US stock analysis, and LLM observability dashboard.",
+    "US stock quant workbench, Nasdaq bear market room, FRED macro monitor, AI research & personal ops.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -28,8 +28,8 @@ export const viewport: Viewport = {
   maximumScale: 5,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#07070e" },
-    { media: "(prefers-color-scheme: light)", color: "#f4f5fb" },
+    { media: "(prefers-color-scheme: light)", color: "#ffe17c" },
+    { media: "(prefers-color-scheme: dark)", color: "#171e19" },
   ],
 };
 
@@ -40,6 +40,13 @@ export default function RootLayout({
 }) {
   return (
     <html lang="zh-Hant" suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://api.fontshare.com" />
+        <link
+          href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@400,500,700,800&f[]=satoshi@400,500,700,900&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body className="min-h-safe bg-[var(--color-surface)] text-[var(--color-text-primary)] antialiased">
         <a href="#main-content" className="skip-to-content">
           Skip to main content

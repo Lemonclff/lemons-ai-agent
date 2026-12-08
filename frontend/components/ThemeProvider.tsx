@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 
-type Theme = "dark" | "light";
+type Theme = "light" | "dark";
 
 interface ThemeContextValue {
   theme: Theme;
@@ -20,14 +20,7 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
-const STORAGE_KEY = "lemons-theme";
-
-function getSystemTheme(): Theme {
-  if (typeof window === "undefined") return "dark";
-  return window.matchMedia("(prefers-color-scheme: light)").matches
-    ? "light"
-    : "dark";
-}
+const STORAGE_KEY = "lemons-lumina-theme";
 
 function getStoredTheme(): Theme | null {
   if (typeof window === "undefined") return null;
@@ -35,49 +28,34 @@ function getStoredTheme(): Theme | null {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored === "dark" || stored === "light") return stored;
   } catch {
-    /* localStorage not available */
+    /* localStorage unavailable */
   }
   return null;
 }
 
 function applyTheme(theme: Theme) {
   const root = document.documentElement;
-  if (theme === "light") {
-    root.classList.add("light");
-  } else {
+  if (theme === "dark") {
+    root.classList.add("dark-neo");
     root.classList.remove("light");
+  } else {
+    root.classList.remove("dark-neo");
+    root.classList.add("light");
   }
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("dark");
+  // Default to Lumina Neo-Brutalist Bright (#ffe17c / #ffffff / #b7c6c2 / #171e19)
+  const [theme, setThemeState] = useState<Theme>("light");
   const [mounted, setMounted] = useState(false);
 
-  // Initialize on mount
   useEffect(() => {
     const stored = getStoredTheme();
-    const resolved = stored ?? getSystemTheme();
+    const resolved: Theme = stored ?? "light";
     setThemeState(resolved);
     applyTheme(resolved);
     setMounted(true);
   }, []);
-
-  // Listen for system preference changes
-  useEffect(() => {
-    if (!mounted) return;
-
-    const mq = window.matchMedia("(prefers-color-scheme: light)");
-    const handler = (e: MediaQueryListEvent) => {
-      const stored = getStoredTheme();
-      if (stored === null) {
-        const newTheme = e.matches ? "light" : "dark";
-        setThemeState(newTheme);
-        applyTheme(newTheme);
-      }
-    };
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, [mounted]);
 
   const setTheme = useCallback((newTheme: Theme) => {
     setThemeState(newTheme);
@@ -85,7 +63,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(STORAGE_KEY, newTheme);
     } catch {
-      /* localStorage not available */
+      /* ignore */
     }
   }, []);
 
@@ -93,8 +71,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setTheme(theme === "dark" ? "light" : "dark");
   }, [theme, setTheme]);
 
-  // Always wrap in Provider so children can call useTheme() even before mount.
-  // The visibility:hidden wrapper prevents flash of wrong theme.
   return (
     <ThemeContext.Provider
       value={{ theme, toggleTheme, setTheme, isDark: theme === "dark" }}

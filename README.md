@@ -26,6 +26,8 @@
    - [3.7 Database Explorer](#37-database-explorer) — Admin CRUD interface
    - [3.8 US Market Monitor](#38-us-market-monitor) — FRED rates, inflation, macro risk
    - [3.9 NutriSnap (營養追蹤)](#39-nutrisnap-營養追蹤) — Food logging, exercise tracking, calorie budget
+   - [3.10 納指熊市戰情室 (Nasdaq Bear Room)](#310-納指熊市戰情室-nasdaq-bear-room) — 1990–2026 bear market cycles, 4-factor exit & SOP
+   - [3.11 Q⁴ 量化回測台 (QQQ Workbench)](#311-q-量化回測台-qqq-workbench) — QQQ×QQQI vs QQQM×TQQQ, 7D options, 11Y optimal DCA checker
 4. [Auth System](#-auth-system) — Login flow, token structure, security
 5. [Database Schema](#-database-schema) — Full DDL, indexes, relationships
 6. [Tech Stack](#-tech-stack) — Complete technology inventory
@@ -49,7 +51,7 @@ Lemon's AI Agent is a **local-first, privacy-respecting dashboard** that runs en
 
 | Domain | Capability |
 |--------|-----------|
-| 📈 **Markets** | Real-time options IV/HV/PCR, multi-ticker quant engine, 30+ stock radar |
+| 📈 **Markets** | Real-time options IV/HV/PCR, multi-ticker quant engine, 30+ stock radar, Nasdaq Bear Room, Q⁴ Quant Workbench |
 | 📊 **FRED** | US Treasury yields, mortgage rates, corporate bonds, CPI inflation, macro risk scoring |
 | 🤖 **AI** | LLM-powered stock analysis (zh-TW), AI OCR receipt parsing, 7-sector macro impact |
 | 💰 **Finance** | Bank statement OCR → structured transactions → dashboard with 4 chart types |
@@ -65,9 +67,9 @@ Lemon's AI Agent is a **local-first, privacy-respecting dashboard** that runs en
 | **Local First** | PostgreSQL on localhost, Python scripts execute on your machine |
 | **Privacy by Default** | STT runs on your GPU — audio files never leave your disk |
 | **Single Config** | All settings in one `frontend/.env.local` file |
-| **Mobile-First UI** | All 10 pages use unified `PageContainer` + `PageHeader` + `Tabs`; auto-fullscreen on mobile |
-| **Accessibility** | WCAG AA contrast (≥4.5:1), ≥44px touch targets, focus rings, skip-to-content, reduced-motion |
-| **Dark/Light Mode** | CSS variable design token system; theme toggle in sidebar + navbar (mobile-accessible) |
+| **Mobile-First UI** | Lumina Neo-Brutalist design (`#ffe17c` yellow, `#171e19` charcoal, `#b7c6c2` sage, `2px` black borders, zero-blur hard shadows, `Cabinet Grotesk` + `Satoshi`), sticky segmented tabs & bottom nav |
+| **Accessibility** | WCAG AA contrast, ≥44px touch targets, focus rings, skip-to-content, reduced-motion |
+| **Dual Theme** | Lumina Neo-Brutalist Bright (`#ffe17c` / `#ffffff`) & Charcoal Dark (`#171e19`), persisted in `localStorage` |
 | **Task Queue Pattern** | Long operations (OCR, transcription) are async with progress polling |
 | **Extensible** | Adding a new page follows a documented 5-step pattern |
 | **Dark Theme** | Consistent dark UI with CSS variables, Tailwind utility classes |
@@ -1011,6 +1013,29 @@ Fullscreen overlay { padding-top: max(16px, env(...)) }    ← close button belo
 
 ---
 
+### 3.10 納指熊市戰情室 (Nasdaq Bear Room)
+
+> **Page**: `/nasdaq-bear` &nbsp;|&nbsp; **API**: `GET /api/nasdaq-bear` (`?refresh=1`)
+
+Server-side Yahoo Finance pipeline (zero CORS, 3-min cache) tracking `^IXIC`, `QQQ`, `^VIX`, `^TNX`, and `^SOX` with automatic fallback snapshot:
+- **Live Market Hero**: Auto-computes IXIC drawdown from ATH, 60-day rebound, 50/200-DMA, golden cross, FTD (Follow-Through Day) detection, and a 4-factor Bear Market Exit progress tracker.
+- **4 Mobile-First Tabs**:
+  1. **最高勝率總覽**: 3-tier composite strategy (`25%` left-side probe / `25%` deep add / `50%` FTD main position) + `Recharts` historical drawdown vs 1Y recovery & 7-strategy comparison.
+  2. **歷史熊市庫**: 1990–2026 bear market database (accordion cards on mobile, full table on desktop).
+  3. **策略與模擬**: 7-strategy risk/return comparison + interactive Capital Deployment Simulator (`$50K–$500K`).
+  4. **每日開收市 SOP**: Automated post-close signal evaluator, `localStorage`-persisted Open/Close checklists, and one-click Markdown trading log export.
+
+### 3.11 Q⁴ 量化回測台 (QQQ Workbench)
+
+> **Page**: `/qqq-workbench` &nbsp;|&nbsp; **API**: `GET /api/qqq-workbench` (`?refresh=1`)
+
+Institutional-grade quantitative backtest and daily DCA workbench powered by server-side Yahoo Finance monthly/dividend series & daily technicals (`RSI(14)`, `MA20` bias, `200-DMA`, `VIX`, 52W High):
+- **每日指標月供 (Optimal DCA)**: Switch between `QQQ` (11-year, 131 months) and `QQQM` (5-year, 58 months) empirical datasets; 5-factor scoring engine (0–100 pts) outputs recommended order multiplier (`0.75×` to `2.0×`) and personalized 4-tier SOP.
+- **五大獨立定投 (Single Assets)**: Fair head-to-head DCA comparison across `QQQ`, `QQQM`, `QQQI`, `TQQQ`, and BlackRock Global Equity Income `MDis` (0% US withholding tax, $0 Futu fund fee) with 12-month bull/bear projection (`-35%` to `+40%`).
+- **組合回測對比 (Custom Portfolios)**: `QQQ × QQQI` pyramid dip-buying vs `QQQM × TQQQ` with Black-Scholes 7D/30D covered calls, 200-DMA T-bill hedge, Futu HK commission/option fee breakdown (`$0` sub-1-share fractional), A/B scenario lock comparator, and UTF-8 CSV export.
+
+---
+
 ### Login Flow
 
 ```
@@ -1527,6 +1552,8 @@ lemons-ai-agent/
 │   │   ├── ai-analysis/page.tsx        # 🤖 AI stock analysis (LLM)
 │   │   ├── macro-impact/page.tsx       # 📅 Economic calendar
 │   │   ├── market-monitor/page.tsx     # 📊 US Market Monitor (FRED)
+│   │   ├── nasdaq-bear/page.tsx        # 🛡️ 納指熊市戰情室 (IXIC/VIX/FTD)
+│   │   ├── qqq-workbench/page.tsx      # 📐 Q⁴ 量化回測台 (QQQ×QQQI vs QQQM×TQQQ)
 │   │   ├── finance/page.tsx            # 💰 AI OCR + 記帳
 │   │   ├── transcribe/page.tsx         # 🎤 語音轉文字 (STT)
 │   │   ├── data/page.tsx               # 🗄️ Database Explorer (admin)
@@ -1545,6 +1572,8 @@ lemons-ai-agent/
 │   │       ├── transcribe/route.ts     # STT scan/transcribe/status
 │   │       ├── cron/route.ts           # Cron job control
 │   │       ├── fred/                   # FRED rates + inflation + mortgage history
+│   │       ├── nasdaq-bear/route.ts    # Server-side Yahoo Finance (^IXIC/QQQ/VIX/TNX/SOX)
+│   │       ├── qqq-workbench/route.ts  # Server-side Yahoo monthly/divs & daily RSI/MA20
 │   │       ├── macro-risk/route.ts     # Macro risk scoring + AI analysis
 │   │       └── admin/                  # Admin-only endpoints
 │   │

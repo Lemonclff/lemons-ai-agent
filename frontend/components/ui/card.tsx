@@ -22,9 +22,7 @@ export function Card({
   children,
   className,
   hover,
-  glass,
   gradient,
-  shine,
   padding = "md",
   onClick,
 }: CardProps) {
@@ -32,14 +30,12 @@ export function Card({
     <div
       onClick={onClick}
       className={cn(
-        "rounded-2xl border border-[var(--color-border)]",
-        glass
-          ? "glass"
-          : "bg-[var(--color-surface-secondary)] shadow-card",
+        "rounded-2xl border-2 border-black bg-[var(--color-surface-secondary)]",
+        gradient
+          ? "shadow-[8px_8px_0px_0px_#000]"
+          : "shadow-[4px_4px_0px_0px_#000]",
         paddingMap[padding],
         hover && "card-hover cursor-pointer",
-        gradient && "card-gradient-border",
-        shine && "shine",
         className
       )}
     >
@@ -72,7 +68,7 @@ export function CardTitle({
   return (
     <h3
       className={cn(
-        "text-base sm:text-lg font-semibold text-[var(--color-text-primary)] tracking-tight",
+        "font-display text-lg sm:text-xl font-extrabold text-[var(--color-text-primary)] tracking-tight",
         className
       )}
     >

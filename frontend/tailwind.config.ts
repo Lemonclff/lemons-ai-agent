@@ -9,18 +9,27 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        lumina: {
+          yellow: "#ffe17c",
+          charcoal: "#171e19",
+          sage: "#b7c6c2",
+          ink: "#000000",
+          panel: "#272727",
+          muted: "#f4f4f5",
+          star: "#ffbc2e",
+        },
         nexus: {
-          50:  "#eef2ff",
-          100: "#e0e7ff",
-          200: "#c7d2fe",
-          300: "#a5b4fc",
-          400: "#818cf8",
-          500: "#6366f1",
-          600: "#4f46e5",
-          700: "#4338ca",
-          800: "#3730a3",
-          900: "#312e81",
-          950: "#1e1b4b",
+          50: "#fffbe6",
+          100: "#fff3bf",
+          200: "#ffe17c",
+          300: "#ffd447",
+          400: "#ffbc2e",
+          500: "#171e19",
+          600: "#000000",
+          700: "#000000",
+          800: "#171e19",
+          900: "#171e19",
+          950: "#000000",
         },
         surface: {
           DEFAULT: "var(--color-surface)",
@@ -32,33 +41,40 @@ const config: Config = {
         },
       },
       fontFamily: {
-        mono: ["JetBrains Mono", "Fira Code", "monospace"],
-        sans: ["Inter", "system-ui", "sans-serif"],
+        display: [
+          "'Cabinet Grotesk'",
+          "'Noto Sans TC'",
+          "system-ui",
+          "sans-serif",
+        ],
+        sans: ["'Satoshi'", "'Noto Sans TC'", "system-ui", "sans-serif"],
+        mono: ["'JetBrains Mono'", "ui-monospace", "SFMono-Regular", "monospace"],
       },
       boxShadow: {
-        glow: "var(--shadow-glow)",
-        "glow-sm": "var(--shadow-glow-sm)",
+        "neo-sm": "2px 2px 0px 0px #000000",
+        neo: "4px 4px 0px 0px #000000",
+        "neo-lg": "8px 8px 0px 0px #000000",
+        "neo-xl": "12px 12px 0px 0px #000000",
+        glow: "4px 4px 0px 0px #000000",
+        "glow-sm": "3px 3px 0px 0px #000000",
         card: "var(--shadow-card)",
       },
       transitionTimingFunction: {
-        spring: "cubic-bezier(0.34, 1.56, 0.64, 1)",
+        spring: "cubic-bezier(0.175, 0.885, 0.32, 1.275)",
         "out-expo": "cubic-bezier(0.16, 1, 0.3, 1)",
       },
       animation: {
-        "pulse-slow": "pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite",
-        "slide-in": "slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
-        "fade-in": "fadeIn 0.3s ease-out",
-        "fade-up": "fade-up 0.45s cubic-bezier(0.16, 1, 0.3, 1)",
-        "page-enter": "page-enter 0.4s cubic-bezier(0.16, 1, 0.3, 1)",
-        "scale-in": "scale-in 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
-        "sheet-up": "sheet-up 0.35s cubic-bezier(0.16, 1, 0.3, 1)",
-        "float-orb": "float-orb 18s ease-in-out infinite",
-        "glow-pulse": "glow-pulse 3s ease-in-out infinite",
-        "spin-slow": "spin-slow 8s linear infinite",
+        "slide-in": "slideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
+        "fade-in": "fadeIn 0.2s ease-out",
+        "fade-up": "fade-up 0.35s cubic-bezier(0.16, 1, 0.3, 1)",
+        "page-enter": "page-enter 0.28s cubic-bezier(0.16, 1, 0.3, 1)",
+        "scale-in": "scale-in 0.22s cubic-bezier(0.16, 1, 0.3, 1)",
+        "sheet-up": "sheet-up 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
+        marquee: "marquee 28s linear infinite",
       },
       keyframes: {
         slideIn: {
-          "0%": { opacity: "0", transform: "translateY(10px)" },
+          "0%": { opacity: "0", transform: "translateY(8px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
         fadeIn: {
@@ -66,41 +82,33 @@ const config: Config = {
           "100%": { opacity: "1" },
         },
         "fade-up": {
-          "0%": { opacity: "0", transform: "translateY(14px)" },
+          "0%": { opacity: "0", transform: "translateY(10px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
         "page-enter": {
-          "0%": { opacity: "0", transform: "translateY(8px)" },
+          "0%": { opacity: "0", transform: "translateY(6px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
         "scale-in": {
-          "0%": { opacity: "0", transform: "scale(0.94)" },
+          "0%": { opacity: "0", transform: "scale(0.96)" },
           "100%": { opacity: "1", transform: "scale(1)" },
         },
         "sheet-up": {
           "0%": { opacity: "0", transform: "translateY(100%)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
-        "float-orb": {
-          "0%, 100%": { transform: "translate(0, 0) scale(1)" },
-          "33%": { transform: "translate(4%, 6%) scale(1.05)" },
-          "66%": { transform: "translate(-3%, 3%) scale(0.97)" },
-        },
-        "glow-pulse": {
-          "0%, 100%": { opacity: "0.5" },
-          "50%": { opacity: "1" },
-        },
-        "spin-slow": {
-          from: { transform: "rotate(0deg)" },
-          to: { transform: "rotate(360deg)" },
-        },
         "slide-from-left": {
           "0%": { opacity: "0", transform: "translateX(-100%)" },
           "100%": { opacity: "1", transform: "translateX(0)" },
+        },
+        marquee: {
+          "0%": { transform: "translateX(0%)" },
+          "100%": { transform: "translateX(-50%)" },
         },
       },
     },
   },
   plugins: [],
 };
+
 export default config;

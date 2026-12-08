@@ -8,24 +8,29 @@ interface BadgeProps {
 }
 
 const variants = {
-  default: "bg-[var(--color-surface-elevated)] text-[var(--color-text-secondary)] border border-[var(--color-border)]",
-  success: "bg-[var(--color-success-muted)] text-[var(--color-success)] border border-emerald-500/15",
-  warning: "bg-[var(--color-warning-muted)] text-[var(--color-warning)] border border-amber-500/15",
-  danger: "bg-[var(--color-danger-muted)] text-[var(--color-danger)] border border-red-500/15",
-  info: "bg-[var(--color-info-muted)] text-[var(--color-info)] border border-blue-500/15",
-  accent: "bg-[var(--color-accent-muted)] text-[var(--color-accent)] border border-indigo-500/15",
+  default: "bg-white text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]",
+  success: "bg-[#b7c6c2] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]",
+  warning: "bg-[#ffe17c] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]",
+  danger: "bg-[#ff5f57] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]",
+  info: "bg-[#b7c6c2] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]",
+  accent: "bg-[#171e19] text-[#ffe17c] border-2 border-black shadow-[2px_2px_0px_0px_#000]",
 };
 
 const sizes = {
-  sm: "px-2 py-0.5 text-[10px]",
-  md: "px-2.5 py-1 text-xs",
+  sm: "px-2.5 py-0.5 text-[11px]",
+  md: "px-3 py-1 text-xs",
 };
 
-export function Badge({ children, variant = "default", size = "md", className }: BadgeProps) {
+export function Badge({
+  children,
+  variant = "default",
+  size = "md",
+  className,
+}: BadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full font-semibold tracking-wide",
+        "inline-flex items-center gap-1 rounded-full font-bold tracking-wide",
         variants[variant],
         sizes[size],
         className

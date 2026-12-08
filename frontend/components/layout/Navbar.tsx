@@ -1,21 +1,41 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Bell,
-  Search,
   ChevronRight,
   LogOut,
   Menu,
   Sun,
   Moon,
   UserCircle,
-  Shield,
   Crown,
+  Zap,
+  ArrowUpRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/ThemeProvider";
 import { useEffect, useState } from "react";
+
+const ROUTE_LABELS: Record<string, string> = {
+  "nasdaq-bear": "納指熊市戰情室",
+  "qqq-workbench": "Q⁴ 量化回測台",
+  "market-monitor": "Market Monitor",
+  "ai-analysis": "AI 資產分析",
+  "quant-analysis": "Quant Analysis",
+  "options-volatility": "Options & IV",
+  "macro-impact": "Macro Matrix",
+  finance: "AI 智慧理財",
+  transcribe: "語音轉文字",
+  roster: "智能排更",
+};
+
+const QUICK_LINKS = [
+  { label: "熊市戰情", href: "/nasdaq-bear" },
+  { label: "Q⁴ 回測", href: "/qqq-workbench" },
+  { label: "Market", href: "/market-monitor" },
+  { label: "AI 分析", href: "/ai-analysis" },
+];
 
 function getBreadcrumbs(pathname: string): { label: string; href?: string }[] {
   const segments = pathname.split("/").filter(Boolean);
@@ -23,10 +43,12 @@ function getBreadcrumbs(pathname: string): { label: string; href?: string }[] {
   return [
     { label: "Home", href: "/" },
     ...segments.map((seg, i) => ({
-      label: seg
-        .split("-")
-        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(" "),
+      label:
+        ROUTE_LABELS[seg] ??
+        seg
+          .split("-")
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(" "),
       href:
         i < segments.length - 1
           ? `/${segments.slice(0, i + 1).join("/")}`
@@ -64,147 +86,151 @@ export function Navbar({ onMenuClick }: NavbarProps) {
     router.push("/login");
   }
 
-  const avatarColors = [
-    "bg-sky-500",
-    "bg-emerald-500",
-    "bg-violet-500",
-    "bg-amber-500",
-    "bg-rose-500",
-    "bg-cyan-500",
-    "bg-fuchsia-500",
-  ];
-  const colorIdx = user
-    ? user.username.charCodeAt(0) % avatarColors.length
-    : 0;
-
   return (
     <header
       className={cn(
-        "sticky top-safe z-30 flex items-center h-14 sm:h-16 px-3 sm:px-4 md:px-6 gap-1.5 sm:gap-2",
-        "border-b border-[var(--color-border)]",
-        "glass-strong"
+        "sticky top-safe z-30 flex items-center justify-between h-16 sm:h-20 px-3 sm:px-5 md:px-6 gap-2",
+        "bg-[#ffe17c] text-black border-b-2 border-black"
       )}
     >
-      <button
-        onClick={onMenuClick}
-        className="md:hidden p-2.5 rounded-xl hover:bg-[var(--color-surface-elevated)] text-[var(--color-text-muted)] touch-target pressable"
-        aria-label="Open menu"
-      >
-        <Menu size={20} />
-      </button>
+      {/* Left: Mobile Menu + Brand/Breadcrumbs */}
+      <div className="flex items-center gap-2 min-w-0 flex-1">
+        <button
+          type="button"
+          onClick={onMenuClick}
+          className="md:hidden flex items-center justify-center w-10 h-10 rounded-lg bg-white text-black border-2 border-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none transition-all shrink-0"
+          aria-label="Open menu"
+        >
+          <Menu size={20} strokeWidth={2.5} />
+        </button>
 
+        {/* Mobile Brand Bolt Icon */}
+        <Link
+          href="/"
+          className="md:hidden flex items-center justify-center w-9 h-9 rounded-lg bg-black border-2 border-black shrink-0"
+          aria-label="Lemon's AI Home"
+        >
+          <Zap size={17} className="text-[#ffe17c] fill-[#ffe17c]" />
+        </Link>
+
+        <nav
+          className="flex items-center gap-1 text-sm overflow-x-auto scrollbar-none whitespace-nowrap min-w-0"
+          aria-label="Breadcrumb"
+        >
+          {breadcrumbs.map((crumb, i) => (
+            <span key={i} className="flex items-center gap-1">
+              {i > 0 && (
+                <ChevronRight
+                  size={15}
+                  strokeWidth={2.5}
+                  className="text-black/60 shrink-0"
+                />
+              )}
+              {crumb.href ? (
+                <Link
+                  href={crumb.href}
+                  className="font-bold text-black/70 hover:text-black transition-colors"
+                >
+                  {crumb.label}
+                </Link>
+              ) : (
+                <span className="font-display text-base sm:text-lg font-extrabold tracking-tight text-black truncate max-w-[155px] sm:max-w-[260px] md:max-w-none">
+                  {crumb.label}
+                </span>
+              )}
+            </span>
+          ))}
+        </nav>
+      </div>
+
+      {/* Center: Desktop Quick Horizontal Links (Bold Satoshi) */}
       <nav
-        className="flex items-center gap-1 text-sm overflow-x-auto scrollbar-none whitespace-nowrap min-w-0 flex-1"
-        aria-label="Breadcrumb"
+        className="hidden xl:flex items-center gap-1.5"
+        aria-label="Quick links"
       >
-        {breadcrumbs.map((crumb, i) => (
-          <span key={i} className="flex items-center gap-1">
-            {i > 0 && (
-              <ChevronRight
-                size={14}
-                className="text-[var(--color-text-muted)] shrink-0 opacity-60"
-              />
-            )}
-            {crumb.href ? (
-              <a
-                href={crumb.href}
-                className="text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] transition-colors"
-              >
-                {crumb.label}
-              </a>
-            ) : (
-              <span className="text-[var(--color-text-primary)] font-semibold truncate max-w-[140px] sm:max-w-[220px] md:max-w-none">
-                {crumb.label}
-              </span>
-            )}
-          </span>
-        ))}
+        {QUICK_LINKS.map((item) => {
+          const active = pathname.startsWith(item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "px-3 py-1.5 rounded-lg text-xs font-bold border-2 transition-all",
+                active
+                  ? "bg-black text-[#ffe17c] border-black shadow-[2px_2px_0px_0px_#000]"
+                  : "border-transparent text-black hover:border-black hover:bg-white"
+              )}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
       </nav>
 
-      <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0">
-        <button
-          className={cn(
-            "hidden sm:flex items-center gap-2 px-3 py-2 text-sm rounded-xl",
-            "bg-[var(--color-surface-elevated)]/80 text-[var(--color-text-muted)]",
-            "hover:text-[var(--color-text-secondary)] border border-transparent hover:border-[var(--color-border)]",
-            "transition-all duration-200"
-          )}
-          aria-label="Search"
+      {/* Right: Neo-Brutalist Actions */}
+      <div className="flex items-center gap-2 shrink-0">
+        {/* Desktop Primary CTA Button */}
+        <Link
+          href="/qqq-workbench"
+          className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black text-white border-2 border-black text-xs font-bold shadow-[4px_4px_0px_0px_#000] hover:translate-x-[4px] hover:translate-y-[4px] hover:shadow-none transition-all min-h-[40px]"
         >
-          <Search size={16} />
-          <span className="hidden md:inline">Search...</span>
-          <kbd className="hidden lg:inline ml-2 px-1.5 py-0.5 text-[10px] rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)]">
-            ⌘K
-          </kbd>
-        </button>
+          <span>Q⁴ 回測台</span>
+          <ArrowUpRight size={14} strokeWidth={2.5} />
+        </Link>
 
+        {/* Theme Toggle */}
         <button
-          className={cn(
-            "relative p-2.5 rounded-xl text-[var(--color-text-muted)]",
-            "hover:text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-elevated)]",
-            "transition-all duration-200 touch-target pressable"
-          )}
-          aria-label="Notifications"
-        >
-          <Bell size={18} />
-          <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-indigo-500 shadow-[0_0_8px_rgba(99,102,241,0.8)]" />
-        </button>
-
-        <button
+          type="button"
           onClick={toggleTheme}
-          className="p-2.5 rounded-xl text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-elevated)] transition-all duration-200 touch-target pressable"
+          className="flex items-center justify-center w-10 h-10 rounded-xl bg-white text-black border-2 border-black shadow-[3px_3px_0px_0px_#000] hover:translate-x-[3px] hover:translate-y-[3px] hover:shadow-none transition-all"
           aria-label={
-            theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+            theme === "dark" ? "切換至 Lumina 亮黃模式" : "切換至 Charcoal 炭黑模式"
           }
+          title={theme === "dark" ? "Lumina 亮黃模式" : "Charcoal 炭黑模式"}
         >
-          {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+          {theme === "dark" ? (
+            <Sun size={18} strokeWidth={2.25} />
+          ) : (
+            <Moon size={18} strokeWidth={2.25} />
+          )}
         </button>
 
+        {/* Logout */}
         <button
+          type="button"
           onClick={handleLogout}
-          className={cn(
-            "p-2.5 rounded-xl text-[var(--color-text-muted)]",
-            "hover:text-red-400 hover:bg-red-500/10",
-            "transition-all duration-200 touch-target pressable"
-          )}
+          className="flex items-center justify-center w-10 h-10 rounded-xl bg-white text-black border-2 border-black shadow-[3px_3px_0px_0px_#000] hover:bg-[#171e19] hover:text-[#ffe17c] hover:translate-x-[3px] hover:translate-y-[3px] hover:shadow-none transition-all"
           title="登出"
           aria-label="Logout"
         >
-          <LogOut size={18} />
+          <LogOut size={17} strokeWidth={2.25} />
         </button>
 
+        {/* User Badge */}
         {user ? (
-          <div className="flex items-center gap-2 pl-2 border-l border-[var(--color-border)]">
-            <div
-              className={cn(
-                "w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shadow-md ring-2 ring-[var(--color-border)]",
-                avatarColors[colorIdx]
-              )}
-            >
+          <div className="hidden sm:flex items-center gap-2 pl-2 border-l-2 border-black">
+            <div className="w-9 h-9 rounded-lg bg-[#171e19] text-[#ffe17c] border-2 border-black flex items-center justify-center font-display text-sm font-extrabold">
               {user.isAdmin ? (
-                <Crown size={14} />
+                <Crown size={15} />
               ) : (
                 user.username.charAt(0).toUpperCase()
               )}
             </div>
-            <div className="hidden sm:block text-left leading-tight">
-              <div className="text-[12px] font-semibold text-[var(--color-text-primary)]">
+            <div className="hidden lg:block text-left leading-tight">
+              <div className="text-xs font-extrabold text-black">
                 {user.username}
               </div>
               {user.isAdmin && (
-                <div className="text-[10px] text-amber-400/90 flex items-center gap-0.5">
-                  <Shield size={10} /> Admin
+                <div className="text-[10px] font-mono font-bold text-black/75">
+                  ADMIN
                 </div>
               )}
             </div>
           </div>
         ) : (
-          <div className="flex items-center gap-2 pl-2 border-l border-[var(--color-border)]">
-            <div className="w-8 h-8 rounded-full bg-[var(--color-surface-elevated)] flex items-center justify-center">
-              <UserCircle
-                size={16}
-                className="text-[var(--color-text-muted)]"
-              />
+          <div className="hidden sm:flex items-center pl-2 border-l-2 border-black">
+            <div className="w-9 h-9 rounded-lg bg-white border-2 border-black flex items-center justify-center">
+              <UserCircle size={18} className="text-black" />
             </div>
           </div>
         )}

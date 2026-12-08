@@ -5,10 +5,10 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
+  ShieldAlert,
+  Layers,
   Brain,
   BarChart3,
-  Apple,
-  Clock,
   type LucideIcon,
 } from "lucide-react";
 
@@ -20,10 +20,10 @@ interface BottomNavItem {
 
 const navItems: BottomNavItem[] = [
   { label: "Home", href: "/", icon: LayoutDashboard },
+  { label: "熊市", href: "/nasdaq-bear", icon: ShieldAlert },
+  { label: "Q⁴回測", href: "/qqq-workbench", icon: Layers },
   { label: "AI", href: "/ai-analysis", icon: Brain },
   { label: "Market", href: "/market-monitor", icon: BarChart3 },
-  { label: "Nutrition", href: "/nutrition", icon: Apple },
-  { label: "Schedule", href: "/schedule", icon: Clock },
 ];
 
 export function BottomNav() {
@@ -31,15 +31,11 @@ export function BottomNav() {
 
   return (
     <nav
-      className={cn(
-        "md:hidden fixed bottom-0 inset-x-0 z-40",
-        "border-t border-[var(--color-border)]",
-        "glass-strong"
-      )}
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#ffe17c] border-t-2 border-black"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       aria-label="Main navigation"
     >
-      <div className="flex items-stretch justify-around h-[var(--bottom-nav-height)] max-w-lg mx-auto px-1">
+      <div className="flex items-center justify-around h-[var(--bottom-nav-height)] max-w-lg mx-auto px-2 gap-1">
         {navItems.map((item) => {
           const isActive =
             item.href === "/"
@@ -52,43 +48,14 @@ export function BottomNav() {
               key={item.href}
               href={item.href}
               className={cn(
-                "relative flex flex-col items-center justify-center gap-0.5 flex-1 h-full",
-                "transition-colors duration-200 pressable",
-                "min-w-0 touch-target",
+                "flex flex-col items-center justify-center gap-0.5 flex-1 h-12 rounded-xl border-2 transition-all min-w-0",
                 isActive
-                  ? "text-[var(--color-accent)]"
-                  : "text-[var(--color-text-muted)] active:text-[var(--color-text-secondary)]"
+                  ? "bg-black text-[#ffe17c] border-black shadow-[2px_2px_0px_0px_#000] -translate-y-0.5"
+                  : "bg-transparent text-black border-transparent active:bg-white active:border-black"
               )}
             >
-              {/* Active top pill indicator */}
-              <span
-                className={cn(
-                  "absolute top-0 left-1/2 -translate-x-1/2 h-[3px] rounded-full bg-[var(--color-accent)]",
-                  "transition-all duration-300 ease-out-expo",
-                  isActive ? "w-8 opacity-100 shadow-glow-sm" : "w-0 opacity-0"
-                )}
-              />
-
-              <div
-                className={cn(
-                  "rounded-xl flex items-center justify-center transition-all duration-300 ease-out-expo",
-                  isActive
-                    ? "bg-[var(--color-accent-muted)] scale-105 shadow-[0_0_16px_var(--color-accent-glow)]"
-                    : "scale-100"
-                )}
-              >
-                <Icon
-                  size={22}
-                  strokeWidth={isActive ? 2.5 : 1.75}
-                  className="shrink-0 m-1.5"
-                />
-              </div>
-              <span
-                className={cn(
-                  "text-[10px] leading-none truncate max-w-full px-0.5",
-                  isActive ? "font-semibold" : "font-medium"
-                )}
-              >
+              <Icon size={18} strokeWidth={2.4} className="shrink-0" />
+              <span className="text-[10px] leading-none font-bold truncate max-w-full px-0.5">
                 {item.label}
               </span>
             </Link>

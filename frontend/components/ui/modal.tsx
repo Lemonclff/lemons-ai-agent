@@ -13,7 +13,6 @@ interface ModalProps {
   size?: "sm" | "md" | "lg" | "xl" | "full";
   className?: string;
   showClose?: boolean;
-  /** Use bottom-sheet style on mobile (default true) */
   sheetOnMobile?: boolean;
 }
 
@@ -56,43 +55,6 @@ export function Modal({
     };
   }, [open, handleKeyDown]);
 
-  useEffect(() => {
-    if (!open || !contentRef.current) return;
-
-    const focusableSelector =
-      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-    const handleTabTrap = (e: KeyboardEvent) => {
-      if (e.key !== "Tab") return;
-      const focusable =
-        contentRef.current!.querySelectorAll<HTMLElement>(focusableSelector);
-      if (focusable.length === 0) return;
-
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener("keydown", handleTabTrap);
-    return () => document.removeEventListener("keydown", handleTabTrap);
-  }, [open]);
-
-  useEffect(() => {
-    if (open && contentRef.current) {
-      const focusable = contentRef.current.querySelector<HTMLElement>(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      );
-      focusable?.focus();
-    }
-  }, [open]);
-
   if (!open) return null;
 
   return (
@@ -107,7 +69,7 @@ export function Modal({
       aria-describedby={description ? "modal-desc" : undefined}
     >
       <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-md animate-[fadeIn_150ms_ease]"
+        className="absolute inset-0 bg-black/70 animate-[fadeIn_150ms_ease]"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -115,52 +77,40 @@ export function Modal({
       <div
         ref={contentRef}
         className={cn(
-          "relative w-full rounded-2xl border border-[var(--color-border)]",
-          "bg-[var(--color-surface-secondary)] shadow-xl",
-          "animate-[scale-in_220ms_var(--ease-out-expo)] overflow-y-auto overscroll-contain",
+          "relative w-full rounded-2xl border-2 border-black",
+          "bg-[var(--color-surface-secondary)] shadow-[8px_8px_0px_0px_#000]",
+          "animate-[scale-in_200ms_var(--ease-out-expo)] overflow-y-auto overscroll-contain",
           "max-h-[min(90dvh,900px)]",
           sizeClasses[size],
           sheetOnMobile && "modal-sheet-content",
           className
         )}
       >
-        {/* Mobile sheet drag handle */}
-        {sheetOnMobile && (
-          <div
-            className="sm:hidden flex justify-center pt-3 pb-1"
-            aria-hidden="true"
-          >
-            <span className="w-10 h-1 rounded-full bg-[var(--color-border-strong)]" />
-          </div>
-        )}
-
         {(title || showClose) && (
-          <div className="flex items-start justify-between px-5 sm:px-6 pt-4 sm:pt-6 pb-0">
+          <div className="flex items-start justify-between px-5 py-4 bg-[#ffe17c] text-black border-b-2 border-black">
             <div className="min-w-0 pr-2">
               {title && (
                 <h2
                   id="modal-title"
-                  className="text-lg font-semibold text-[var(--color-text-primary)] tracking-tight"
+                  className="font-display text-lg font-extrabold text-black tracking-tight"
                 >
                   {title}
                 </h2>
               )}
               {description && (
-                <p
-                  id="modal-desc"
-                  className="mt-1 text-sm text-[var(--color-text-secondary)]"
-                >
+                <p id="modal-desc" className="mt-0.5 text-xs font-medium text-black/80">
                   {description}
                 </p>
               )}
             </div>
             {showClose && (
               <button
+                type="button"
                 onClick={onClose}
-                className="p-2.5 -mr-1 -mt-1 rounded-xl text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-elevated)] transition-colors touch-target pressable shrink-0"
+                className="p-2 rounded-lg bg-white text-black border-2 border-black shadow-[2px_2px_0px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all shrink-0"
                 aria-label="Close"
               >
-                <X size={18} />
+                <X size={16} strokeWidth={2.5} />
               </button>
             )}
           </div>
@@ -200,22 +150,24 @@ export function ConfirmDialog({
       <p className="text-sm text-[var(--color-text-secondary)] mb-6">
         {message}
       </p>
-      <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 sm:gap-3">
+      <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5">
         <button
+          type="button"
           onClick={onClose}
           disabled={loading}
-          className="px-4 py-2.5 text-sm font-medium rounded-xl border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-elevated)] transition-colors disabled:opacity-50 min-h-[44px]"
+          className="px-4 py-2.5 text-sm font-bold rounded-xl border-2 border-black bg-white text-black shadow-[3px_3px_0px_0px_#000] hover:translate-x-[3px] hover:translate-y-[3px] hover:shadow-none transition-all disabled:opacity-50 min-h-[44px]"
         >
           {cancelLabel}
         </button>
         <button
+          type="button"
           onClick={onConfirm}
           disabled={loading}
           className={cn(
-            "px-4 py-2.5 text-sm font-medium rounded-xl text-white transition-all duration-200 disabled:opacity-50 min-h-[44px]",
+            "px-4 py-2.5 text-sm font-bold rounded-xl border-2 border-black shadow-[4px_4px_0px_0px_#000] hover:translate-x-[4px] hover:translate-y-[4px] hover:shadow-none transition-all disabled:opacity-50 min-h-[44px]",
             variant === "danger"
-              ? "bg-[var(--color-danger)] hover:opacity-90"
-              : "bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] shadow-glow-sm"
+              ? "bg-[#ff5f57] text-black"
+              : "bg-black text-[#ffe17c]"
           )}
         >
           {loading ? "Loading..." : confirmLabel}

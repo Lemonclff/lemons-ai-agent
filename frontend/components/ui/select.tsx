@@ -20,12 +20,10 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         {label && (
           <label
             htmlFor={selectId}
-            className="block text-sm font-medium text-[var(--color-text-secondary)]"
+            className="block text-xs font-extrabold uppercase tracking-wide text-[var(--color-text-primary)]"
           >
             {label}
-            {props.required && (
-              <span className="text-[var(--color-danger)] ml-0.5">*</span>
-            )}
+            {props.required && <span className="text-red-600 ml-0.5">*</span>}
           </label>
         )}
         <div className="relative">
@@ -33,14 +31,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             ref={ref}
             id={selectId}
             className={cn(
-              "w-full px-3.5 py-2.5 text-sm rounded-xl border bg-[var(--color-surface)] appearance-none cursor-pointer",
-              "text-[var(--color-text-primary)]",
-              "transition-all duration-200",
-              "focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/40 focus:border-[var(--color-accent)]",
+              "w-full px-3.5 py-2.5 pr-9 text-sm rounded-xl border-2 border-black bg-[var(--color-surface)] appearance-none cursor-pointer min-h-[44px]",
+              "text-[var(--color-text-primary)] font-bold shadow-[3px_3px_0px_0px_#000]",
+              "transition-all duration-150 focus:outline-none focus:translate-x-[2px] focus:translate-y-[2px] focus:shadow-[1px_1px_0px_0px_#000]",
               "disabled:opacity-50 disabled:cursor-not-allowed",
-              error
-                ? "border-[var(--color-danger)]"
-                : "border-[var(--color-border)]",
+              error && "border-[#ff5f57]",
               className
             )}
             aria-invalid={error ? "true" : undefined}
@@ -59,11 +54,12 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           </select>
           <ChevronDown
             size={16}
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--color-text-muted)]"
+            strokeWidth={2.5}
+            className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--color-text-primary)]"
           />
         </div>
         {error && (
-          <p className="text-xs text-[var(--color-danger)]" role="alert">
+          <p className="text-xs font-bold text-red-600" role="alert">
             {error}
           </p>
         )}

@@ -1,11 +1,12 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { forwardRef, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import {
+  forwardRef,
+  type InputHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from "react";
 
-/* ================================================================
-   Input
-   ================================================================ */
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string;
   helperText?: string;
@@ -20,43 +21,49 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-sm font-medium text-[var(--color-text-secondary)]"
+            className="block text-xs font-extrabold uppercase tracking-wide text-[var(--color-text-primary)]"
           >
             {label}
-            {props.required && (
-              <span className="text-[var(--color-danger)] ml-0.5">*</span>
-            )}
+            {props.required && <span className="text-red-600 ml-0.5">*</span>}
           </label>
         )}
         <input
           ref={ref}
           id={inputId}
           className={cn(
-            "w-full px-3.5 py-2.5 text-sm rounded-xl border bg-[var(--color-surface)] min-h-[44px]",
-            "text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)]",
-            "transition-all duration-200",
-            "focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/40 focus:border-[var(--color-accent)] focus:shadow-glow-sm",
+            "w-full px-3.5 py-2.5 rounded-xl border-2 border-black bg-[var(--color-surface)] min-h-[44px]",
+            "text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] font-medium",
+            "shadow-[3px_3px_0px_0px_#000] transition-all duration-150",
+            "focus:outline-none focus:translate-x-[2px] focus:translate-y-[2px] focus:shadow-[1px_1px_0px_0px_#000] focus:bg-[#ffe17c]/20",
             "disabled:opacity-50 disabled:cursor-not-allowed",
-            // Prevent iOS zoom on focus (needs >= 16px)
             "text-base sm:text-sm",
-            error
-              ? "border-[var(--color-danger)] focus:ring-[var(--color-danger)]/30"
-              : "border-[var(--color-border)]",
+            error && "border-[#ff5f57]",
             className
           )}
           aria-invalid={error ? "true" : undefined}
           aria-describedby={
-            error ? `${inputId}-error` : helperText ? `${inputId}-helper` : undefined
+            error
+              ? `${inputId}-error`
+              : helperText
+                ? `${inputId}-helper`
+                : undefined
           }
           {...props}
         />
         {error && (
-          <p id={`${inputId}-error`} className="text-xs text-[var(--color-danger)]" role="alert">
+          <p
+            id={`${inputId}-error`}
+            className="text-xs font-bold text-red-600"
+            role="alert"
+          >
             {error}
           </p>
         )}
         {!error && helperText && (
-          <p id={`${inputId}-helper`} className="text-xs text-[var(--color-text-muted)]">
+          <p
+            id={`${inputId}-helper`}
+            className="text-xs text-[var(--color-text-muted)]"
+          >
             {helperText}
           </p>
         )}
@@ -66,9 +73,6 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 );
 Input.displayName = "Input";
 
-/* ================================================================
-   Textarea
-   ================================================================ */
 interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   error?: string;
   helperText?: string;
@@ -83,41 +87,48 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         {label && (
           <label
             htmlFor={textareaId}
-            className="block text-sm font-medium text-[var(--color-text-secondary)]"
+            className="block text-xs font-extrabold uppercase tracking-wide text-[var(--color-text-primary)]"
           >
             {label}
-            {props.required && (
-              <span className="text-[var(--color-danger)] ml-0.5">*</span>
-            )}
+            {props.required && <span className="text-red-600 ml-0.5">*</span>}
           </label>
         )}
         <textarea
           ref={ref}
           id={textareaId}
           className={cn(
-            "w-full px-3.5 py-2.5 text-sm rounded-xl border bg-[var(--color-surface)] min-h-[80px] resize-y",
-            "text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)]",
-            "transition-all duration-200",
-            "focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/40 focus:border-[var(--color-accent)]",
+            "w-full px-3.5 py-2.5 text-sm rounded-xl border-2 border-black bg-[var(--color-surface)] min-h-[84px] resize-y",
+            "text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] font-medium",
+            "shadow-[3px_3px_0px_0px_#000] transition-all duration-150",
+            "focus:outline-none focus:translate-x-[2px] focus:translate-y-[2px] focus:shadow-[1px_1px_0px_0px_#000]",
             "disabled:opacity-50 disabled:cursor-not-allowed",
-            error
-              ? "border-[var(--color-danger)] focus:ring-[var(--color-danger)]/30"
-              : "border-[var(--color-border)]",
+            error && "border-[#ff5f57]",
             className
           )}
           aria-invalid={error ? "true" : undefined}
           aria-describedby={
-            error ? `${textareaId}-error` : helperText ? `${textareaId}-helper` : undefined
+            error
+              ? `${textareaId}-error`
+              : helperText
+                ? `${textareaId}-helper`
+                : undefined
           }
           {...props}
         />
         {error && (
-          <p id={`${textareaId}-error`} className="text-xs text-[var(--color-danger)]" role="alert">
+          <p
+            id={`${textareaId}-error`}
+            className="text-xs font-bold text-red-600"
+            role="alert"
+          >
             {error}
           </p>
         )}
         {!error && helperText && (
-          <p id={`${textareaId}-helper`} className="text-xs text-[var(--color-text-muted)]">
+          <p
+            id={`${textareaId}-helper`}
+            className="text-xs text-[var(--color-text-muted)]"
+          >
             {helperText}
           </p>
         )}

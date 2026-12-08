@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "ghost" | "danger" | "outline";
+  variant?: "primary" | "secondary" | "ghost" | "danger" | "outline" | "yellow";
   size?: "sm" | "md" | "lg" | "icon";
   loading?: boolean;
 }
@@ -19,17 +19,20 @@ export function Button({
 }: ButtonProps) {
   const variants = {
     primary:
-      "bg-[var(--color-accent)] text-white hover:bg-[var(--color-accent-hover)] shadow-glow-sm btn-glow active:scale-[0.97]",
+      "bg-black text-white border-2 border-black shadow-[4px_4px_0px_0px_#000] hover:translate-x-[4px] hover:translate-y-[4px] hover:shadow-none active:translate-x-[4px] active:translate-y-[4px] active:shadow-none",
+    yellow:
+      "bg-[#ffe17c] text-black border-2 border-black shadow-[4px_4px_0px_0px_#000] hover:translate-x-[4px] hover:translate-y-[4px] hover:shadow-none active:translate-x-[4px] active:translate-y-[4px] active:shadow-none",
     secondary:
-      "bg-[var(--color-surface-elevated)] text-[var(--color-text-primary)] hover:border-[var(--color-accent)] border border-[var(--color-border)] active:scale-[0.97]",
+      "bg-white text-black border-2 border-black shadow-[4px_4px_0px_0px_#000] hover:bg-[#b7c6c2] hover:translate-x-[4px] hover:translate-y-[4px] hover:shadow-none",
     ghost:
-      "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-elevated)] active:scale-[0.97]",
+      "bg-transparent text-[var(--color-text-primary)] border-2 border-transparent hover:border-black hover:bg-[#ffe17c] hover:text-black",
     danger:
-      "bg-[var(--color-danger-muted)] text-[var(--color-danger)] hover:bg-red-600/20 border border-red-600/20 active:scale-[0.97]",
+      "bg-[#ff5f57] text-black border-2 border-black shadow-[4px_4px_0px_0px_#000] hover:translate-x-[4px] hover:translate-y-[4px] hover:shadow-none",
     outline:
-      "border border-[var(--color-border-strong)] text-[var(--color-text-primary)] hover:bg-[var(--color-surface-elevated)] hover:border-[var(--color-accent)] active:scale-[0.97]",
+      "bg-[var(--color-surface-secondary)] text-[var(--color-text-primary)] border-2 border-black shadow-[4px_4px_0px_0px_#000] hover:bg-[#ffe17c] hover:text-black hover:translate-x-[4px] hover:translate-y-[4px] hover:shadow-none",
   };
 
+  // Strictly geometric corners <= 12px (rounded-lg = 8px, rounded-xl = 12px)
   const sizes = {
     sm: "px-3 py-2 text-xs rounded-lg min-h-[40px] sm:min-h-[36px]",
     md: "px-4 py-2.5 text-sm rounded-xl min-h-[44px]",
@@ -40,10 +43,9 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-2 font-medium",
-        "transition-all duration-200 ease-out-expo",
-        "focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/50",
-        "disabled:opacity-50 disabled:pointer-events-none disabled:active:scale-100",
+        "inline-flex items-center justify-center gap-2 font-bold",
+        "transition-all duration-150 ease-spring",
+        "disabled:opacity-50 disabled:pointer-events-none",
         "select-none",
         variants[variant],
         sizes[size],
@@ -60,7 +62,7 @@ export function Button({
           aria-hidden="true"
         >
           <circle
-            className="opacity-25"
+            className="opacity-30"
             cx="12"
             cy="12"
             r="10"
@@ -68,7 +70,7 @@ export function Button({
             strokeWidth="3"
           />
           <path
-            className="opacity-75"
+            className="opacity-90"
             fill="currentColor"
             d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
           />

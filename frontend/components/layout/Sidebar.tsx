@@ -11,7 +11,7 @@ import {
   Settings,
   Sun,
   Moon,
-  Terminal,
+  Zap,
   TrendingUp,
   Calendar,
   HardDrive,
@@ -23,6 +23,8 @@ import {
   CalendarDays,
   BarChart3,
   Apple,
+  ShieldAlert,
+  Layers,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/ThemeProvider";
@@ -36,16 +38,18 @@ interface NavItem {
 
 const mainNav: NavItem[] = [
   { label: "Dashboard", href: "/", icon: LayoutDashboard },
-  { label: "Schedule & Automation", href: "/schedule", icon: Clock },
-  { label: "AI 資產分析", href: "/ai-analysis", icon: Brain, badge: "LLM" },
+  { label: "納指熊市戰情室", href: "/nasdaq-bear", icon: ShieldAlert, badge: "LIVE" },
+  { label: "Q⁴ 量化回測台", href: "/qqq-workbench", icon: Layers, badge: "Q4" },
   { label: "Market Monitor", href: "/market-monitor", icon: BarChart3, badge: "FRED" },
-  { label: "Nutrition", href: "/nutrition", icon: Apple, badge: "New" },
+  { label: "AI 資產分析", href: "/ai-analysis", icon: Brain, badge: "LLM" },
   { label: "Quant Analysis", href: "/quant-analysis", icon: TrendingUp, badge: "AI" },
-  { label: "Options & Volatility", href: "/options-volatility", icon: TrendingUp, badge: "New" },
+  { label: "Options & Volatility", href: "/options-volatility", icon: TrendingUp, badge: "IV" },
   { label: "Macro Impact Matrix", href: "/macro-impact", icon: Calendar, badge: "AI" },
-  { label: "AI 智慧理財", href: "/finance", icon: Wallet, badge: "New" },
+  { label: "AI 智慧理財", href: "/finance", icon: Wallet },
+  { label: "Nutrition", href: "/nutrition", icon: Apple },
   { label: "語音轉文字", href: "/transcribe", icon: Mic, badge: "STT" },
-  { label: "智能排更", href: "/roster", icon: CalendarDays, badge: "New" },
+  { label: "智能排更", href: "/roster", icon: CalendarDays },
+  { label: "Schedule & Automation", href: "/schedule", icon: Clock },
   { label: "Database Explorer", href: "/data", icon: HardDrive, badge: "DB" },
 ];
 
@@ -77,42 +81,54 @@ function SidebarInner({
     <aside
       className={cn(
         "fixed left-0 top-0 z-40 h-dvh flex flex-col",
-        "border-r border-[var(--color-border)]",
-        "bg-[var(--color-surface)]/95 backdrop-blur-xl",
-        "transition-[width] duration-300 ease-out-expo",
-        collapsed && !isMobile ? "w-[64px]" : "w-[260px]",
-        isMobile && "w-[min(280px,85vw)] shadow-xl animate-[slide-from-left_0.28s_var(--ease-out-expo)]"
+        "border-r-2 border-black",
+        "bg-[var(--color-surface)]",
+        "transition-[width] duration-200 ease-out-expo",
+        collapsed && !isMobile ? "w-[72px]" : "w-[260px]",
+        isMobile && "w-[min(290px,86vw)] shadow-[8px_0px_0px_0px_#000] animate-[slide-from-left_0.25s_var(--ease-out-expo)]"
       )}
     >
-      {/* Logo */}
+      {/* Brand Header — Neo-Brutalist Yellow #ffe17c with 10x10 Black Bolt Square */}
       <div
         className={cn(
-          "flex items-center h-16 px-4 border-b border-[var(--color-border)] shrink-0",
-          collapsed && !isMobile ? "justify-center" : "gap-3"
+          "flex items-center h-16 sm:h-20 px-4 border-b-2 border-black bg-[#ffe17c] text-black shrink-0",
+          collapsed && !isMobile ? "justify-center px-2" : "gap-3"
         )}
       >
-        <div className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 shrink-0 shadow-glow-sm">
-          <Terminal size={16} className="text-white relative z-10" />
-          <span className="absolute inset-0 rounded-xl bg-gradient-to-br from-white/20 to-transparent" />
-        </div>
-        {(!collapsed || isMobile) && (
-          <span className="text-base font-bold gradient-text truncate">
-            Lemon&apos;s AI
-          </span>
-        )}
+        <Link
+          href="/"
+          className="flex items-center gap-3 min-w-0 group"
+          onClick={isMobile ? onMobileClose : undefined}
+        >
+          <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-black border-2 border-black shrink-0 shadow-[2px_2px_0px_0px_#000] group-hover:translate-x-[2px] group-hover:translate-y-[2px] group-hover:shadow-none transition-all">
+            <Zap size={20} className="text-[#ffe17c] fill-[#ffe17c]" />
+          </div>
+          {(!collapsed || isMobile) && (
+            <div className="min-w-0">
+              <span className="block font-display text-xl font-extrabold tracking-tighter text-black leading-none truncate">
+                LEMON&apos;S AI
+              </span>
+              <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-black/75 mt-0.5">
+                QUANT · LAB
+              </span>
+            </div>
+          )}
+        </Link>
+
         {isMobile && (
           <button
+            type="button"
             onClick={onMobileClose}
-            className="ml-auto p-2.5 rounded-xl hover:bg-[var(--color-surface-elevated)] text-[var(--color-text-muted)] touch-target pressable"
+            className="ml-auto p-2 rounded-lg bg-white text-black border-2 border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none touch-target flex items-center justify-center"
             aria-label="Close menu"
           >
-            <X size={18} />
+            <X size={18} strokeWidth={2.5} />
           </button>
         )}
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 px-2.5 py-3 space-y-0.5 overflow-y-auto scrollbar-none overscroll-contain">
+      {/* Navigation Links */}
+      <nav className="flex-1 px-3 py-3 space-y-1.5 overflow-y-auto scrollbar-none overscroll-contain">
         {mainNav.map((item) => {
           const isActive =
             item.href === "/"
@@ -124,21 +140,18 @@ function SidebarInner({
               key={item.href}
               href={item.href}
               className={cn(
-                "relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium",
-                "transition-all duration-200 group min-h-[44px]",
+                "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold min-h-[44px]",
+                "border-2 transition-all duration-150",
                 isActive
-                  ? "bg-[var(--color-accent-muted)] text-[var(--color-accent)] nav-active-glow"
-                  : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-elevated)] active:scale-[0.98]",
+                  ? "bg-[#ffe17c] text-black border-black shadow-[4px_4px_0px_0px_#000]"
+                  : "border-transparent text-[var(--color-text-secondary)] hover:border-black hover:bg-[#b7c6c2] hover:text-black",
                 collapsed && !isMobile && "justify-center px-0"
               )}
               title={collapsed && !isMobile ? item.label : undefined}
             >
-              {isActive && (
-                <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-[var(--color-accent)] shadow-glow-sm" />
-              )}
               <item.icon
-                size={20}
-                strokeWidth={isActive ? 2.25 : 1.75}
+                size={18}
+                strokeWidth={2.25}
                 className="shrink-0"
               />
               {(!collapsed || isMobile) && (
@@ -147,10 +160,10 @@ function SidebarInner({
                   {item.badge && (
                     <span
                       className={cn(
-                        "px-1.5 py-0.5 text-[10px] font-semibold rounded-md shrink-0",
+                        "px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-md border-2 border-black shrink-0",
                         isActive
-                          ? "bg-[var(--color-accent)]/20 text-[var(--color-accent)]"
-                          : "bg-[var(--color-surface-overlay)] text-[var(--color-text-muted)]"
+                          ? "bg-black text-[#ffe17c]"
+                          : "bg-white text-black"
                       )}
                     >
                       {item.badge}
@@ -163,54 +176,56 @@ function SidebarInner({
         })}
       </nav>
 
-      {/* Bottom */}
-      <div className="px-2.5 py-3 border-t border-[var(--color-border)] space-y-0.5 shrink-0">
+      {/* Bottom Controls */}
+      <div className="px-3 py-3 border-t-2 border-black bg-[var(--color-surface-elevated)] space-y-1.5 shrink-0">
         {bottomNav.map((item) => (
           <Link
             key={item.href}
             href={item.href}
             className={cn(
-              "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium min-h-[44px]",
-              "transition-all duration-200",
-              "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-elevated)]",
+              "flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold min-h-[40px]",
+              "border-2 border-transparent hover:border-black hover:bg-white hover:text-black transition-all",
+              "text-[var(--color-text-secondary)]",
               collapsed && !isMobile && "justify-center px-0"
             )}
             title={collapsed && !isMobile ? item.label : undefined}
           >
-            <item.icon size={20} className="shrink-0" />
+            <item.icon size={17} strokeWidth={2.25} className="shrink-0" />
             {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
           </Link>
         ))}
 
         <button
+          type="button"
           onClick={toggleTheme}
           className={cn(
-            "flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-medium min-h-[44px]",
-            "transition-all duration-200",
-            "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-elevated)]",
+            "flex items-center gap-3 w-full px-3 py-2 rounded-xl text-xs font-bold min-h-[42px]",
+            "border-2 border-black bg-[#171e19] text-[#ffe17c] shadow-[3px_3px_0px_0px_#000]",
+            "hover:translate-x-[3px] hover:translate-y-[3px] hover:shadow-none transition-all",
             collapsed && !isMobile && "justify-center px-0"
           )}
-          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          aria-label={theme === "dark" ? "Switch to Lumina Yellow mode" : "Switch to Charcoal Dark mode"}
         >
-          {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
+          {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
           {(!collapsed || isMobile) && (
-            <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
+            <span>{theme === "dark" ? "Lumina 亮黃模式" : "Charcoal 炭黑模式"}</span>
           )}
         </button>
 
         {!isMobile && (
           <button
+            type="button"
             onClick={() => setCollapsed(!collapsed)}
             className={cn(
-              "flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-medium min-h-[44px]",
-              "transition-all duration-200",
-              "text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]",
+              "flex items-center gap-3 w-full px-3 py-2 rounded-xl text-xs font-bold min-h-[38px]",
+              "border-2 border-transparent hover:border-black hover:bg-white hover:text-black transition-all",
+              "text-[var(--color-text-muted)]",
               collapsed && "justify-center px-0"
             )}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
-            {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
-            {!collapsed && <span>Collapse</span>}
+            {collapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
+            {!collapsed && <span>收合側欄</span>}
           </button>
         )}
       </div>
@@ -226,7 +241,6 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
     onMobileClose();
   }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Lock body scroll when mobile drawer open
   useEffect(() => {
     if (mobileOpen) {
       document.body.style.overflow = "hidden";
@@ -240,7 +254,6 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
 
   return (
     <>
-      {/* Desktop sidebar */}
       <div className="max-md:hidden">
         <SidebarInner
           collapsed={collapsed}
@@ -249,11 +262,10 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
         />
       </div>
 
-      {/* Mobile drawer */}
       {mobileOpen && (
         <>
           <div
-            className="md:hidden fixed inset-0 z-30 bg-black/55 backdrop-blur-sm animate-[fadeIn_180ms_ease]"
+            className="md:hidden fixed inset-0 z-30 bg-black/65 animate-[fadeIn_150ms_ease]"
             onClick={onMobileClose}
             aria-hidden="true"
           />
