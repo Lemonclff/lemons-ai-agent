@@ -23,11 +23,12 @@
    - [3.4 AI 智慧理財](#34-ai-智慧理財) — OCR accounting system
    - [3.5 語音轉文字](#35-語音轉文字) — Cantonese STT + diarization
    - [3.6 Macro Impact Matrix](#36-macro-impact-matrix) — Economic calendar + AI flow
-   - [3.7 Database Explorer](#37-database-explorer) — Admin CRUD interface
+   - [3.7 Database Explorer](#37-database-explorer) — Native PostgreSQL Admin CRUD, Schema & SQL Console (19 tables)
    - [3.8 US Market Monitor](#38-us-market-monitor) — FRED rates, inflation, macro risk
    - [3.9 NutriSnap (營養追蹤)](#39-nutrisnap-營養追蹤) — Food logging, exercise tracking, calorie budget
-   - [3.10 納指熊市戰情室 (Nasdaq Bear Room)](#310-納指熊市戰情室-nasdaq-bear-room) — 1990–2026 bear market cycles, 4-factor exit & SOP
-   - [3.11 Q⁴ 量化回測台 (QQQ Workbench)](#311-q-量化回測台-qqq-workbench) — QQQ×QQQI vs QQQM×TQQQ, 7D options, 11Y optimal DCA checker
+   - [3.10 納指熊市戰情室 (Nasdaq Bear Room)](#310-納指熊市戰情室-nasdaq-bear-room) — 1990–2026 bear market cycles, QQQ valuation & SOP
+   - [3.11 Q⁴ 量化回測台 (QQQ Workbench)](#311-q-量化回測台-qqq-workbench) — QQQ×QQQI vs QQQM×TQQQ, QQQ valuation & 6-factor DCA checker
+   - [3.12 共享資料夾 (Admin Share Folder)](#312-共享資料夾-admin-share-folder) — Admin-only mobile/VPN file manager for `C:\ShareDashboard`
 4. [Auth System](#-auth-system) — Login flow, token structure, security
 5. [Database Schema](#-database-schema) — Full DDL, indexes, relationships
 6. [Tech Stack](#-tech-stack) — Complete technology inventory
@@ -825,19 +826,18 @@ Telegram Delivery:
 
 > **Page**: `/data` (Admin only) &nbsp;|&nbsp; **API**: `GET /api/db`, `POST /api/db/execute`
 
-Full CRUD interface for all 7 PostgreSQL tables.
+Native Node.js PostgreSQL (`@/lib/db`) admin explorer covering all 19 active tables (`users`, `transactions`, `parse_task_history`, NutriSnap 8 tables, Schedule 8 tables) with Lumina Neo-Brutalist desktop table & mobile card views.
 
 #### Features
 
 | Feature | API | Notes |
 |---------|-----|-------|
-| Browse tables | `GET /api/db?table=X&page=1` | Paginated, 50 rows/page |
-| Inline edit | `POST /api/db/execute` | UPDATE with WHERE clause |
-| Delete row | `POST /api/db/execute` | DELETE with confirmation dialog |
-| Insert row | `POST /api/db/execute` | INSERT with all columns |
-| CSV export | Client-side | Download current view |
-| SQL console | `POST /api/db/execute` | Blocks DROP/TRUNCATE/ALTER |
-| Table docs | Static | Shows which pages/scripts use each table |
+| Overview & Stats | `GET /api/db` | Live DB size, PG version, exact row counts & sizes |
+| Search, Sort & Paginate | `GET /api/db?table=X&search=Y&sort=Z&dir=asc&limit=50&offset=0` | Multi-column `ILIKE` search, password masking |
+| Schema Inspector | `GET /api/db?table=X` | Column types, PK badges, nullable & defaults |
+| Inline Edit / Insert / Delete | `POST /api/db/execute` | Admin-only parameterized queries (blocks DDL) |
+| Row JSON Inspector & Export | Client-side | Modal detail view + UTF-8 CSV / JSON download |
+| Read-Only SQL Console | `GET /api/db?sql=SELECT...` | `SELECT`/`WITH`/`EXPLAIN` only, preset queries, `Ctrl+Enter` |
 
 ---
 
@@ -1015,24 +1015,34 @@ Fullscreen overlay { padding-top: max(16px, env(...)) }    ← close button belo
 
 ### 3.10 納指熊市戰情室 (Nasdaq Bear Room)
 
-> **Page**: `/nasdaq-bear` &nbsp;|&nbsp; **API**: `GET /api/nasdaq-bear` (`?refresh=1`)
+> **Page**: `/nasdaq-bear` &nbsp;|&nbsp; **API**: `GET /api/nasdaq-bear` (`?refresh=1`), `GET /api/qqq-valuation` (`?refresh=1`)
 
-Server-side Yahoo Finance pipeline (zero CORS, 3-min cache) tracking `^IXIC`, `QQQ`, `^VIX`, `^TNX`, and `^SOX` with automatic fallback snapshot:
+Server-side Yahoo Finance pipeline (`force-dynamic` + `no-store`, 60s TTL bypassed on `?refresh=1`, auto-patched `regularMarketPrice` for intraday/pre-market bars) tracking `^IXIC`, `QQQ`, `^VIX`, `^TNX` (`us10y`), and `^SOX`:
 - **Live Market Hero**: Auto-computes IXIC drawdown from ATH, 60-day rebound, 50/200-DMA, golden cross, FTD (Follow-Through Day) detection, and a 4-factor Bear Market Exit progress tracker.
-- **4 Mobile-First Tabs**:
+- **5 Mobile-First Tabs** (lazy-loaded with `next/dynamic`):
   1. **最高勝率總覽**: 3-tier composite strategy (`25%` left-side probe / `25%` deep add / `50%` FTD main position) + `Recharts` historical drawdown vs 1Y recovery & 7-strategy comparison.
-  2. **歷史熊市庫**: 1990–2026 bear market database (accordion cards on mobile, full table on desktop).
-  3. **策略與模擬**: 7-strategy risk/return comparison + interactive Capital Deployment Simulator (`$50K–$500K`).
-  4. **每日開收市 SOP**: Automated post-close signal evaluator, `localStorage`-persisted Open/Close checklists, and one-click Markdown trading log export.
+  2. **QQQ 估值分析**: Live TTM P/E (`StockAnalysis` + 10Y percentile), ERP vs US10Y, 200D/200W MA bias, 10-Year Log-Linear Regression Valuation Channel (`±1σ`/`±2σ`), 0–100 composite score, and interactive 12M EPS × P/E target matrix.
+  3. **歷史熊市庫**: 1990–2026 bear market database (accordion cards on mobile, full table on desktop).
+  4. **策略與模擬**: 7-strategy risk/return comparison + interactive Capital Deployment Simulator (`$50K–$500K`).
+  5. **每日開收市 SOP**: Automated post-close signal evaluator, `localStorage`-persisted Open/Close checklists, and one-click Markdown trading log export.
 
 ### 3.11 Q⁴ 量化回測台 (QQQ Workbench)
 
-> **Page**: `/qqq-workbench` &nbsp;|&nbsp; **API**: `GET /api/qqq-workbench` (`?refresh=1`)
+> **Page**: `/qqq-workbench` &nbsp;|&nbsp; **API**: `GET /api/qqq-workbench` (`?refresh=1`), `GET /api/qqq-valuation` (`?refresh=1`)
 
-Institutional-grade quantitative backtest and daily DCA workbench powered by server-side Yahoo Finance monthly/dividend series & daily technicals (`RSI(14)`, `MA20` bias, `200-DMA`, `VIX`, 52W High):
-- **每日指標月供 (Optimal DCA)**: Switch between `QQQ` (11-year, 131 months) and `QQQM` (5-year, 58 months) empirical datasets; 5-factor scoring engine (0–100 pts) outputs recommended order multiplier (`0.75×` to `2.0×`) and personalized 4-tier SOP.
+Institutional-grade quantitative backtest and daily DCA workbench powered by server-side Yahoo Finance monthly/dividend series & daily technicals (`RSI(14)`, `MA20` bias, `200-DMA`, `VIX`, 52W High) plus live QQQ valuation:
+- **每日指標月供 (Optimal DCA)**: Switch between `QQQ` (11-year, 131 months) and `QQQM` (5-year, 58 months) empirical datasets; **6-factor scoring engine** (Calendar Day, `RSI(14)`, `MA20` bias, Drawdown/`200-DMA`, `VIX`, **QQQ Valuation Score & 12M Historical Win-Rate**) outputs recommended order multiplier (`0.75×` to `2.0×`) and personalized 4-tier SOP.
+- **QQQ 估值分析 (Valuation)**: Embedded `QqqValuationPanel` sharing pre-fetched valuation state for instant tab switching.
 - **五大獨立定投 (Single Assets)**: Fair head-to-head DCA comparison across `QQQ`, `QQQM`, `QQQI`, `TQQQ`, and BlackRock Global Equity Income `MDis` (0% US withholding tax, $0 Futu fund fee) with 12-month bull/bear projection (`-35%` to `+40%`).
 - **組合回測對比 (Custom Portfolios)**: `QQQ × QQQI` pyramid dip-buying vs `QQQM × TQQQ` with Black-Scholes 7D/30D covered calls, 200-DMA T-bill hedge, Futu HK commission/option fee breakdown (`$0` sub-1-share fractional), A/B scenario lock comparator, and UTF-8 CSV export.
+
+### 3.12 共享資料夾 (Admin Share Folder)
+
+> **Page**: `/share` (Admin only, hidden from non-admin Sidebar) &nbsp;|&nbsp; **API**: `GET/POST/DELETE /api/share`, `GET /api/share/file`, `POST /api/share/upload`
+
+Mobile-optimized file manager for `C:\ShareDashboard` (configurable via `SHARE_FOLDER_PATH`) accessible over VPN or Cloudflare Tunnel:
+- **Security**: Enforces `isAdmin` HMAC verification on every route, `path.resolve` + `fs.realpath` containment (blocks `..`, symlinks/junctions, NTFS ADS `:`, and Windows reserved names), and `Content-Security-Policy: sandbox` + `nosniff` on file streaming.
+- **Capabilities**: Image/video/audio/PDF lightbox preview, multi-file upload with XHR progress bar, new folder creation, rename, delete, and search/filter.
 
 ---
 

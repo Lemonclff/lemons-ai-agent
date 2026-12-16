@@ -9,6 +9,8 @@ import {
   ExternalLink,
   Award,
   AlertTriangle,
+  Scale,
+  ArrowUpRight,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -26,6 +28,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/ThemeProvider";
 import type { DailySignalSnapshot } from "@/app/api/qqq-workbench/route";
+import type { QqqValuationPayload } from "@/app/api/qqq-valuation/route";
 import {
   evaluateOptimalDca,
   fmtUsd,
@@ -40,6 +43,8 @@ interface OptimalDcaTabProps {
   inputs: OptCheckerInputs;
   onChangeInputs: (next: OptCheckerInputs) => void;
   liveSig?: DailySignalSnapshot;
+  valuation?: QqqValuationPayload | null;
+  onOpenValuation?: () => void;
   onNotify: (msg: string) => void;
 }
 
@@ -58,6 +63,8 @@ export function OptimalDcaTab({
   inputs,
   onChangeInputs,
   liveSig,
+  valuation,
+  onOpenValuation,
   onNotify,
 }: OptimalDcaTabProps) {
   const { isDark } = useTheme();
@@ -79,6 +86,7 @@ export function OptimalDcaTab({
   };
 
   const applyLatest = () => {
+    const liveValScore = valuation?.score ?? inputs.valuationScore ?? 56;
     if (liveSig) {
       onChangeInputs({
         ...inputs,
@@ -89,8 +97,9 @@ export function OptimalDcaTab({
         ma20Bias: Math.min(12, Math.max(-12, liveSig.ma20Bias)),
         vix: Math.min(50, Math.max(10, liveSig.vix)),
         belowMa200: liveSig.belowMa200,
+        valuationScore: liveValScore,
       });
-      onNotify(`已帶入 ${liveSig.dateStr} 最新 ${ticker} 即時實盤指標`);
+      onNotify(`已帶入 ${liveSig.dateStr} 最新 ${ticker} 實盤與估值指標（${liveValScore}分）`);
     } else {
       onChangeInputs({
         ...inputs,
@@ -101,8 +110,9 @@ export function OptimalDcaTab({
         ma20Bias: 0.5,
         vix: 18,
         belowMa200: "below",
+        valuationScore: liveValScore,
       });
-      onNotify(`已帶入 ${ticker} 驗證快照指標`);
+      onNotify(`已帶入 ${ticker} 驗證快照與估值指標`);
     }
   };
 
@@ -116,8 +126,9 @@ export function OptimalDcaTab({
       ma20Bias: -5.5,
       vix: 31,
       belowMa200: "below",
+      valuationScore: 82,
     });
-    onNotify(`已模擬 ${ticker} 熊市抄底訊號（RSI 31 · VIX 31）`);
+    onNotify(`已模擬 ${ticker} 熊市抄底訊號（RSI 31 · VIX 31 · 估值 82分）`);
   };
 
   const applySimHot = () => {
@@ -130,8 +141,9 @@ export function OptimalDcaTab({
       ma20Bias: 5.5,
       vix: 13,
       belowMa200: "above",
+      valuationScore: 28,
     });
-    onNotify(`已模擬 ${ticker} 短線過熱訊號（RSI 74 · 乖離 +5.5%）`);
+    onNotify(`已模擬 ${ticker} 短線過熱訊號（RSI 74 · 估值 28分）`);
   };
 
   return (
@@ -179,7 +191,7 @@ export function OptimalDcaTab({
               <span>今日 {ticker} 月供指標檢測器</span>
             </h2>
             <p className="text-xs text-[var(--color-text-muted)] mt-0.5 leading-relaxed">
-              5 大實證因子（月曆日、RSI、MA20 乖離、高點回撤／200日線、VIX）即時評分並換算今日建議下單金額。
+              6 大實證因子（月曆日、RSI、MA20 乖離、高點回撤／200日線、VIX、QQQ 估值模型）即時評分並換算今日建議下單金額。
             </p>
           </div>
 
@@ -271,6 +283,51 @@ export function OptimalDcaTab({
               <p className="text-[11px] sm:text-xs text-[var(--color-text-secondary)] leading-relaxed">
                 {evalRes.verdictDesc}
               </p>
+            </div>
+
+            {/* QQQ Valuation Score & Historical 12M Win-Rate Strip */}
+            <div className="rounded-xl border-2 border-black bg-[#ffe17c] text-black p-3 shadow-[3px_3px_0px_0px_#000] space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold">
+                  <Scale size={13} strokeWidth={2.5} />
+                  QQQ 估值模型評分 &amp; 12M 勝率
+                </span>
+                {onOpenValuation && (
+                  <button
+                    type="button"
+                    onClick={onOpenValuation}
+                    className="inline-flex items-center gap-0.5 rounded-lg border-2 border-black bg-white px-2 py-0.5 text-[10px] font-extrabold text-black hover:bg-[#b7c6c2] transition"
+                  >
+                    詳細估值
+                    <ArrowUpRight size={11} />
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
+                <div className="rounded-lg border-2 border-black bg-white px-2 py-1.5">
+                  <div className="text-[10px] font-bold text-black/65">估值分數</div>
+                  <div className="font-display text-base font-extrabold text-black">
+                    {evalRes.valuationScore}
+                    <span className="text-[10px] font-bold text-black/60">/100</span>
+                  </div>
+                </div>
+                <div className="rounded-lg border-2 border-black bg-[#171e19] text-white px-2 py-1.5">
+                  <div className="text-[10px] font-bold text-[#b7c6c2]">12M 歷史勝率</div>
+                  <div className="font-display text-base font-extrabold text-[#ffe17c]">
+                    {evalRes.valWinRatePct}%
+                  </div>
+                </div>
+                <div className="rounded-lg border-2 border-black bg-[#b7c6c2] text-black px-2 py-1.5">
+                  <div className="text-[10px] font-bold text-black/75">
+                    {valuation ? `P/E ${valuation.peTrailing.toFixed(1)}x` : "估值位階"}
+                  </div>
+                  <div className="text-xs font-extrabold mt-0.5 truncate">
+                    {valuation
+                      ? `${valuation.zScore >= 0 ? "+" : ""}${valuation.zScore}σ`
+                      : evalRes.valTierLabel}
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
@@ -480,11 +537,38 @@ export function OptimalDcaTab({
                 </div>
               </div>
             </div>
+
+            {/* QQQ Valuation Score Slider (Factor 6) */}
+            <div className="sm:col-span-2 rounded-xl bg-[#ffe17c]/25 border-2 border-black p-3 space-y-2">
+              <div className="flex flex-wrap justify-between items-baseline gap-1">
+                <label className="text-xs font-extrabold text-[var(--color-text-primary)] flex items-center gap-1.5">
+                  <Scale size={13} />
+                  QQQ 估值模型分數（P/E 分位 + 10年回歸通道 + ERP）
+                </label>
+                <span className="text-xs font-extrabold text-[var(--color-text-primary)] tabular-nums">
+                  {evalRes.valuationScore} 分（{evalRes.valTierLabel} · 12M 勝率 {evalRes.valWinRatePct}%）
+                </span>
+              </div>
+              <input
+                type="range"
+                min={10}
+                max={95}
+                step={1}
+                value={inputs.valuationScore ?? 56}
+                onChange={(e) =>
+                  onChangeInputs({
+                    ...inputs,
+                    valuationScore: Number(e.target.value),
+                  })
+                }
+                className="w-full accent-black cursor-pointer"
+              />
+            </div>
           </div>
         </div>
 
-        {/* 5-Factor Signal Checklist Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-2">
+        {/* 6-Factor Signal Checklist Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-2">
           {evalRes.factors.map((f) => (
             <div key={f.title} className={cn("rounded-xl border p-3 space-y-1.5", TONE_BOX[f.tone])}>
               <div className="flex items-center justify-between text-[11px]">
@@ -563,6 +647,7 @@ export function OptimalDcaTab({
                   name={`${ticker} 勝月均價率 (%)`}
                   radius={[5, 5, 0, 0]}
                   maxBarSize={28}
+                  isAnimationActive={false}
                 >
                   {ds.days.map((d) => (
                     <Cell
@@ -579,6 +664,7 @@ export function OptimalDcaTab({
                   stroke="#f59e0b"
                   strokeWidth={2.4}
                   dot={{ r: 3.5, fill: "#f59e0b" }}
+                  isAnimationActive={false}
                 />
               </ComposedChart>
             </ResponsiveContainer>
@@ -629,7 +715,7 @@ export function OptimalDcaTab({
                     ];
                   }}
                 />
-                <Bar dataKey="ret" radius={[0, 6, 6, 0]} barSize={22}>
+                <Bar isAnimationActive={false} dataKey="ret" radius={[0, 6, 6, 0]} barSize={22}>
                   {ds.indicators.map((entry) => (
                     <Cell key={entry.lbl} fill={entry.color} />
                   ))}

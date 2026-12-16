@@ -493,9 +493,10 @@ export function CustomPortfoliosTab({
                     }
                   />
                   <Legend wrapperStyle={{ fontSize: "11px" }} />
-                  <Line type="monotone" dataKey="qmtq" name="QQQM×TQQQ" stroke="#E879F9" strokeWidth={2.6} dot={false} />
-                  <Line type="monotone" dataKey="dip" name="QQQ×QQQI(抄底)" stroke="#F59E0B" strokeWidth={2.5} dot={false} />
+                  <Line isAnimationActive={false} type="monotone" dataKey="qmtq" name="QQQM×TQQQ" stroke="#E879F9" strokeWidth={2.6} dot={false} />
+                  <Line isAnimationActive={false} type="monotone" dataKey="dip" name="QQQ×QQQI(抄底)" stroke="#F59E0B" strokeWidth={2.5} dot={false} />
                   <Line
+                    isAnimationActive={false}
                     type="monotone"
                     dataKey="trigger"
                     name="抄底觸發點"
@@ -504,10 +505,10 @@ export function CustomPortfoliosTab({
                     activeDot={{ r: 7 }}
                     connectNulls={false}
                   />
-                  <Line type="monotone" dataKey="base" name="一般定投" stroke="#94A3B8" strokeWidth={1.5} strokeDasharray="5 4" dot={false} />
-                  <Line type="monotone" dataKey="qqq" name="100% QQQ" stroke="#38BDF8" strokeWidth={1.8} dot={false} />
-                  <Line type="monotone" dataKey="qqqi" name="100% QQQI" stroke="#10B981" strokeWidth={1.8} dot={false} />
-                  <Line type="monotone" dataKey="bgf" name="貝萊德MDis" stroke="#2DD4BF" strokeWidth={2.1} strokeDasharray="6 3" dot={false} />
+                  <Line isAnimationActive={false} type="monotone" dataKey="base" name="一般定投" stroke="#94A3B8" strokeWidth={1.5} strokeDasharray="5 4" dot={false} />
+                  <Line isAnimationActive={false} type="monotone" dataKey="qqq" name="100% QQQ" stroke="#38BDF8" strokeWidth={1.8} dot={false} />
+                  <Line isAnimationActive={false} type="monotone" dataKey="qqqi" name="100% QQQI" stroke="#10B981" strokeWidth={1.8} dot={false} />
+                  <Line isAnimationActive={false} type="monotone" dataKey="bgf" name="貝萊德MDis" stroke="#2DD4BF" strokeWidth={2.1} strokeDasharray="6 3" dot={false} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
@@ -788,9 +789,9 @@ export function CustomPortfoliosTab({
                       }}
                     />
                     <Legend wrapperStyle={{ fontSize: "10.5px" }} />
-                    <Bar yAxisId="left" dataKey="qqqiCash" name="QQQI 月股息" fill="#10B981" radius={[3, 3, 0, 0]} />
-                    <Bar yAxisId="left" dataKey="tqqqPrem" name="TQQQ 期權金" fill="#E879F9" radius={[3, 3, 0, 0]} />
-                    <Line yAxisId="right" type="monotone" dataKey="cumPct" name="累計回本 (%)" stroke="#F59E0B" strokeWidth={2.2} dot={false} />
+                    <Bar isAnimationActive={false} yAxisId="left" dataKey="qqqiCash" name="QQQI 月股息" fill="#10B981" radius={[3, 3, 0, 0]} />
+                    <Bar isAnimationActive={false} yAxisId="left" dataKey="tqqqPrem" name="TQQQ 期權金" fill="#E879F9" radius={[3, 3, 0, 0]} />
+                    <Line isAnimationActive={false} yAxisId="right" type="monotone" dataKey="cumPct" name="累計回本 (%)" stroke="#F59E0B" strokeWidth={2.2} dot={false} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
@@ -831,10 +832,10 @@ export function CustomPortfoliosTab({
                       formatter={(v, name) => [`${Number(v ?? 0).toFixed(1)}%`, String(name ?? "")]}
                     />
                     <Legend wrapperStyle={{ fontSize: "10.5px" }} />
-                    <Area type="monotone" dataKey="qmtq" name="QQQM×TQQQ" stroke="#E879F9" fill="#E879F9" fillOpacity={0.14} strokeWidth={1.9} />
-                    <Area type="monotone" dataKey="qqq" name="100% QQQ" stroke="#F43F5E" fill="#F43F5E" fillOpacity={0.11} strokeWidth={1.7} />
-                    <Area type="monotone" dataKey="dip" name="QQQ×QQQI" stroke="#F59E0B" fill="#F59E0B" fillOpacity={0.11} strokeWidth={1.9} />
-                    <Area type="monotone" dataKey="bgf" name="貝萊德MDis" stroke="#2DD4BF" fill="#2DD4BF" fillOpacity={0.13} strokeWidth={2} />
+                    <Area isAnimationActive={false} type="monotone" dataKey="qmtq" name="QQQM×TQQQ" stroke="#E879F9" fill="#E879F9" fillOpacity={0.14} strokeWidth={1.9} />
+                    <Area isAnimationActive={false} type="monotone" dataKey="qqq" name="100% QQQ" stroke="#F43F5E" fill="#F43F5E" fillOpacity={0.11} strokeWidth={1.7} />
+                    <Area isAnimationActive={false} type="monotone" dataKey="dip" name="QQQ×QQQI" stroke="#F59E0B" fill="#F59E0B" fillOpacity={0.11} strokeWidth={1.9} />
+                    <Area isAnimationActive={false} type="monotone" dataKey="bgf" name="貝萊德MDis" stroke="#2DD4BF" fill="#2DD4BF" fillOpacity={0.13} strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>

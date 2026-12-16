@@ -25,6 +25,7 @@ import {
   Apple,
   ShieldAlert,
   Layers,
+  FolderLock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/ThemeProvider";
@@ -34,6 +35,7 @@ interface NavItem {
   href: string;
   icon: React.ElementType;
   badge?: string;
+  adminOnly?: boolean;
 }
 
 const mainNav: NavItem[] = [
@@ -42,15 +44,13 @@ const mainNav: NavItem[] = [
   { label: "Q⁴ 量化回測台", href: "/qqq-workbench", icon: Layers, badge: "Q4" },
   { label: "Market Monitor", href: "/market-monitor", icon: BarChart3, badge: "FRED" },
   { label: "AI 資產分析", href: "/ai-analysis", icon: Brain, badge: "LLM" },
-  { label: "Quant Analysis", href: "/quant-analysis", icon: TrendingUp, badge: "AI" },
-  { label: "Options & Volatility", href: "/options-volatility", icon: TrendingUp, badge: "IV" },
-  { label: "Macro Impact Matrix", href: "/macro-impact", icon: Calendar, badge: "AI" },
   { label: "AI 智慧理財", href: "/finance", icon: Wallet },
   { label: "Nutrition", href: "/nutrition", icon: Apple },
   { label: "語音轉文字", href: "/transcribe", icon: Mic, badge: "STT" },
   { label: "智能排更", href: "/roster", icon: CalendarDays },
   { label: "Schedule & Automation", href: "/schedule", icon: Clock },
   { label: "Database Explorer", href: "/data", icon: HardDrive, badge: "DB" },
+  { label: "共享資料夾", href: "/share", icon: FolderLock, badge: "ADMIN", adminOnly: true },
 ];
 
 const bottomNav: NavItem[] = [
@@ -76,6 +76,14 @@ function SidebarInner({
 }) {
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((r) => r.json())
+      .then((d) => setIsAdmin(!!d.isAdmin))
+      .catch(() => {});
+  }, []);
 
   return (
     <aside
@@ -129,7 +137,7 @@ function SidebarInner({
 
       {/* Navigation Links */}
       <nav className="flex-1 px-3 py-3 space-y-1.5 overflow-y-auto scrollbar-none overscroll-contain">
-        {mainNav.map((item) => {
+        {mainNav.filter((item) => !item.adminOnly || isAdmin).map((item) => {
           const isActive =
             item.href === "/"
               ? pathname === "/"

@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 /* ================================================================
    QQQ × QQQI vs QQQM × TQQQ Live Market & Technical Indicators API
-   Server-side Yahoo Finance fetcher (zero CORS, 3-min cache)
-   Returns both:
-   - Monthly price & dividend series for QQQ, QQQI, QQQM, TQQQ
-   - Live daily technical signals (RSI14, MA20 bias, 200-DMA, VIX, 52W High)
+   Server-side Yahoo Finance fetcher (zero CORS, no-store headers)
+   Handles intraday/pre-market null closes via meta.regularMarketPrice
    ================================================================ */
 
 export interface MonthlyTickerPoint {
@@ -45,6 +46,11 @@ export interface QqqWorkbenchApiPayload {
 }
 
 interface YahooChartResult {
+  meta?: {
+    regularMarketPrice?: number;
+    regularMarketTime?: number;
+    regularMarketDayHigh?: number;
+  };
   timestamp?: number[];
   indicators?: {
     quote?: Array<{
@@ -57,12 +63,37 @@ interface YahooChartResult {
   };
 }
 
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+  Pragma: "no-cache",
+  Expires: "0",
+};
+
 let cachedData: QqqWorkbenchApiPayload | null = null;
 let cacheTime = 0;
-const CACHE_TTL_MS = 3 * 60 * 1000;
+const CACHE_TTL_MS = 60 * 1000; // 1 min cache (bypassed on ?refresh=1)
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
+}
+
+function formatNyDateParts(tsSeconds: number): { dateStr: string; ym: string; day: number } {
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/New_York",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date(tsSeconds * 1000));
+    const y = parts.find((p) => p.type === "year")?.value ?? "2026";
+    const m = parts.find((p) => p.type === "month")?.value ?? "01";
+    const d = parts.find((p) => p.type === "day")?.value ?? "01";
+    return { dateStr: `${y}-${m}-${d}`, ym: `${y}-${m}`, day: parseInt(d, 10) || 1 };
+  } catch {
+    const dt = new Date(tsSeconds * 1000);
+    const iso = dt.toISOString();
+    return { dateStr: iso.slice(0, 10), ym: iso.slice(0, 7), day: dt.getUTCDate() };
+  }
 }
 
 async function fetchYahooChart(urlPath: string): Promise<YahooChartResult> {
@@ -112,8 +143,7 @@ function parseMonthly(res: YahooChartResult) {
   const divByYm: Record<string, number> = {};
   for (const ev of divEvents) {
     if (!ev || typeof ev.date !== "number" || typeof ev.amount !== "number") continue;
-    const d = new Date(ev.date * 1000);
-    const ym = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+    const { ym } = formatNyDateParts(ev.date);
     divByYm[ym] = (divByYm[ym] || 0) + ev.amount;
   }
 
@@ -122,14 +152,34 @@ function parseMonthly(res: YahooChartResult) {
   for (let i = 0; i < timestamps.length; i++) {
     const c = closes[i];
     if (typeof c !== "number" || !Number.isFinite(c) || c <= 0) continue;
-    const d = new Date(timestamps[i] * 1000);
-    const ym = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-    latestDateStr = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+    const { dateStr, ym } = formatNyDateParts(timestamps[i]);
+    latestDateStr = dateStr;
     byYm[ym] = {
       close: Number(c.toFixed(2)),
       div: Number((divByYm[ym] || 0).toFixed(4)),
     };
   }
+
+  // Patch current month with live regularMarketPrice if Yahoo close[last] is null or stale
+  const metaPrice = res.meta?.regularMarketPrice;
+  const metaTime = res.meta?.regularMarketTime;
+  if (
+    typeof metaPrice === "number" &&
+    Number.isFinite(metaPrice) &&
+    metaPrice > 0 &&
+    typeof metaTime === "number" &&
+    Number.isFinite(metaTime)
+  ) {
+    const { dateStr, ym } = formatNyDateParts(metaTime);
+    if (!latestDateStr || dateStr >= latestDateStr) {
+      latestDateStr = dateStr;
+      byYm[ym] = {
+        close: Number(metaPrice.toFixed(2)),
+        div: Number((divByYm[ym] || byYm[ym]?.div || 0).toFixed(4)),
+      };
+    }
+  }
+
   return { byYm, latestDateStr };
 }
 
@@ -179,38 +229,52 @@ function computeDailySignal(
       });
     }
   }
+
+  // Append/patch live regularMarketPrice when Yahoo's latest bar close is null
+  const metaPrice = chart.meta?.regularMarketPrice;
+  const metaTime = chart.meta?.regularMarketTime;
+  if (
+    typeof metaPrice === "number" &&
+    Number.isFinite(metaPrice) &&
+    metaPrice > 0 &&
+    typeof metaTime === "number" &&
+    Number.isFinite(metaTime)
+  ) {
+    const metaHigh = chart.meta?.regularMarketDayHigh;
+    const highVal =
+      typeof metaHigh === "number" && Number.isFinite(metaHigh) && metaHigh > 0
+        ? Math.max(metaHigh, metaPrice)
+        : metaPrice;
+    const lastBar = bars[bars.length - 1];
+    if (!lastBar) {
+      bars.push({ ts: metaTime, close: metaPrice, high: highVal });
+    } else {
+      const lastDate = formatNyDateParts(lastBar.ts).dateStr;
+      const metaDate = formatNyDateParts(metaTime).dateStr;
+      if (metaDate > lastDate) {
+        bars.push({ ts: metaTime, close: metaPrice, high: highVal });
+      } else if (metaDate === lastDate) {
+        lastBar.ts = Math.max(lastBar.ts, metaTime);
+        lastBar.close = metaPrice;
+        lastBar.high = Math.max(lastBar.high, highVal);
+      }
+    }
+  }
+
   if (bars.length < 21) return undefined;
 
   const closes = bars.map((b) => b.close);
   const last = bars[bars.length - 1];
   const high52 = Math.max(...bars.slice(-252).map((b) => b.high));
   const ma20 = closes.slice(-20).reduce((a, b) => a + b, 0) / 20;
-  const ma20Bias = Number((((last.close / ma20) - 1) * 100).toFixed(1));
+  const ma20Bias = Number(((last.close / ma20 - 1) * 100).toFixed(1));
   const ma200 =
     closes.length >= 200
       ? closes.slice(-200).reduce((a, b) => a + b, 0) / 200
       : closes.reduce((a, b) => a + b, 0) / closes.length;
   const rsi14 = computeRsi14(closes);
 
-  let dateStr = "";
-  let dayOfMonth = 1;
-  try {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "America/New_York",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).formatToParts(new Date(last.ts * 1000));
-    const y = parts.find((p) => p.type === "year")?.value ?? "2026";
-    const m = parts.find((p) => p.type === "month")?.value ?? "01";
-    const d = parts.find((p) => p.type === "day")?.value ?? "01";
-    dateStr = `${y}-${m}-${d}`;
-    dayOfMonth = parseInt(d, 10) || 1;
-  } catch {
-    const dt = new Date(last.ts * 1000);
-    dateStr = dt.toISOString().slice(0, 10);
-    dayOfMonth = dt.getUTCDate();
-  }
+  const { dateStr, day: dayOfMonth } = formatNyDateParts(last.ts);
 
   return {
     ticker,
@@ -230,7 +294,7 @@ export async function GET(req: NextRequest) {
   const now = Date.now();
 
   if (!forceRefresh && cachedData && now - cacheTime < CACHE_TTL_MS) {
-    return NextResponse.json(cachedData);
+    return NextResponse.json(cachedData, { headers: NO_STORE_HEADERS });
   }
 
   try {
@@ -268,10 +332,16 @@ export async function GET(req: NextRequest) {
     const pM = parseMonthly(qqqmMo);
     const pT = parseMonthly(tqqqMo);
 
+    const vixMeta = vixDay.meta?.regularMarketPrice;
     const vixCloses = (vixDay.indicators?.quote?.[0]?.close ?? []).filter(
       (v): v is number => typeof v === "number" && Number.isFinite(v) && v > 0
     );
-    const latestVix = vixCloses.length > 0 ? vixCloses[vixCloses.length - 1] : 18;
+    const latestVix =
+      typeof vixMeta === "number" && Number.isFinite(vixMeta) && vixMeta > 0
+        ? vixMeta
+        : vixCloses.length > 0
+          ? vixCloses[vixCloses.length - 1]
+          : 18;
 
     const sigQ = computeDailySignal("QQQ", qqqDay, latestVix);
     const sigM = computeDailySignal("QQQM", qqqmDay, latestVix);
@@ -281,7 +351,7 @@ export async function GET(req: NextRequest) {
       isLive: true,
       source: "Yahoo Finance 即時 API",
       fetchedAt: new Date().toISOString(),
-      latestDate: sigQ?.dateStr || pQ.latestDateStr || "2026-11",
+      latestDate: sigQ?.dateStr || pQ.latestDateStr || "2026-12",
       monthly: {
         QQQ: pQ.byYm,
         QQQI: pI.byYm,
@@ -296,22 +366,28 @@ export async function GET(req: NextRequest) {
 
     cachedData = payload;
     cacheTime = now;
-    return NextResponse.json(payload);
+    return NextResponse.json(payload, { headers: NO_STORE_HEADERS });
   } catch (err) {
     const reason = err instanceof Error ? err.message : "Unknown error";
     if (cachedData) {
-      return NextResponse.json({
-        ...cachedData,
-        fallbackReason: `更新逾時（沿用快取）：${reason}`,
-      });
+      return NextResponse.json(
+        {
+          ...cachedData,
+          fallbackReason: `更新逾時（沿用快取）：${reason}`,
+        },
+        { headers: NO_STORE_HEADERS }
+      );
     }
-    return NextResponse.json({
-      ok: false,
-      isLive: false,
-      source: "離線驗證快照",
-      fetchedAt: new Date().toISOString(),
-      latestDate: "2026-11",
-      fallbackReason: reason,
-    } satisfies QqqWorkbenchApiPayload);
+    return NextResponse.json(
+      {
+        ok: false,
+        isLive: false,
+        source: "離線驗證快照",
+        fetchedAt: new Date().toISOString(),
+        latestDate: "2026-11",
+        fallbackReason: reason,
+      } satisfies QqqWorkbenchApiPayload,
+      { headers: NO_STORE_HEADERS }
+    );
   }
 }

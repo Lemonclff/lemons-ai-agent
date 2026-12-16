@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 /* ================================================================
    Nasdaq Bear Market Live Data API
-   Server-side Yahoo Finance fetcher (zero CORS issues)
-   Mirrors & enhances nasdaq-bear-gas/Code.gs with 3-min cache
+   Server-side Yahoo Finance fetcher (zero CORS, no-store headers)
+   Handles intraday/pre-market null closes via meta.regularMarketPrice
    ================================================================ */
 
 export interface NasdaqBearLiveData {
@@ -54,6 +57,13 @@ interface Bar {
 }
 
 interface YahooChartResult {
+  meta?: {
+    regularMarketPrice?: number;
+    regularMarketTime?: number;
+    regularMarketDayHigh?: number;
+    regularMarketVolume?: number;
+    chartPreviousClose?: number;
+  };
   timestamp?: number[];
   indicators?: {
     quote?: Array<{
@@ -63,6 +73,12 @@ interface YahooChartResult {
     }>;
   };
 }
+
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+  Pragma: "no-cache",
+  Expires: "0",
+};
 
 const DEFAULT_FALLBACK: Omit<NasdaqBearLiveData, "fetchedAt"> = {
   source: "內建最新實盤快照",
@@ -104,7 +120,7 @@ const DEFAULT_FALLBACK: Omit<NasdaqBearLiveData, "fetchedAt"> = {
 
 let cachedPayload: NasdaqBearLiveData | null = null;
 let cacheTimestamp = 0;
-const CACHE_TTL_MS = 3 * 60 * 1000; // 3 minutes
+const CACHE_TTL_MS = 60 * 1000; // 1 min cache (bypassed on ?refresh=1)
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
@@ -151,6 +167,23 @@ async function fetchYahooChart(symbol: string, range: string): Promise<YahooChar
   throw lastError ?? new Error(`Failed to fetch ${symbol}`);
 }
 
+function formatNyDate(tsSeconds: number): string {
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/New_York",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date(tsSeconds * 1000));
+    const y = parts.find((p) => p.type === "year")?.value ?? "2026";
+    const m = parts.find((p) => p.type === "month")?.value ?? "01";
+    const d = parts.find((p) => p.type === "day")?.value ?? "01";
+    return `${y}-${m}-${d}`;
+  } catch {
+    return new Date(tsSeconds * 1000).toISOString().slice(0, 10);
+  }
+}
+
 function extractValidBars(chartResult: YahooChartResult): Bar[] {
   const ts = chartResult.timestamp ?? [];
   const q = chartResult.indicators?.quote?.[0];
@@ -161,17 +194,53 @@ function extractValidBars(chartResult: YahooChartResult): Bar[] {
 
   for (let i = 0; i < ts.length; i++) {
     const c = closes[i];
-    if (typeof c === "number" && Number.isFinite(c)) {
+    if (typeof c === "number" && Number.isFinite(c) && c > 0) {
       const h = highs[i];
       const v = vols[i];
       bars.push({
         ts: ts[i],
         close: c,
-        high: typeof h === "number" && Number.isFinite(h) ? h : c,
+        high: typeof h === "number" && Number.isFinite(h) && h > 0 ? h : c,
         volume: typeof v === "number" && Number.isFinite(v) ? v : 0,
       });
     }
   }
+
+  // Yahoo v8 often sets close[last] = null while meta.regularMarketPrice has the latest live close/price
+  const metaPrice = chartResult.meta?.regularMarketPrice;
+  const metaTime = chartResult.meta?.regularMarketTime;
+  if (
+    typeof metaPrice === "number" &&
+    Number.isFinite(metaPrice) &&
+    metaPrice > 0 &&
+    typeof metaTime === "number" &&
+    Number.isFinite(metaTime)
+  ) {
+    const lastBar = bars[bars.length - 1];
+    const metaHigh = chartResult.meta?.regularMarketDayHigh;
+    const metaVol = chartResult.meta?.regularMarketVolume;
+    const highVal =
+      typeof metaHigh === "number" && Number.isFinite(metaHigh) && metaHigh > 0
+        ? Math.max(metaHigh, metaPrice)
+        : metaPrice;
+    const volVal = typeof metaVol === "number" && Number.isFinite(metaVol) ? metaVol : 0;
+
+    if (!lastBar) {
+      bars.push({ ts: metaTime, close: metaPrice, high: highVal, volume: volVal });
+    } else {
+      const lastDate = formatNyDate(lastBar.ts);
+      const metaDate = formatNyDate(metaTime);
+      if (metaDate > lastDate) {
+        bars.push({ ts: metaTime, close: metaPrice, high: highVal, volume: volVal });
+      } else if (metaDate === lastDate) {
+        lastBar.ts = Math.max(lastBar.ts, metaTime);
+        lastBar.close = metaPrice;
+        lastBar.high = Math.max(lastBar.high, highVal);
+        if (volVal > lastBar.volume) lastBar.volume = volVal;
+      }
+    }
+  }
+
   return bars;
 }
 
@@ -204,23 +273,6 @@ function detectFTD(bars: Bar[]): boolean {
     if (recent[j].close < recent[lowIdx].close) return false;
   }
   return dailyRet >= 1.7 && volUp;
-}
-
-function formatNyDate(tsSeconds: number): string {
-  try {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "America/New_York",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).formatToParts(new Date(tsSeconds * 1000));
-    const y = parts.find((p) => p.type === "year")?.value ?? "2026";
-    const m = parts.find((p) => p.type === "month")?.value ?? "01";
-    const d = parts.find((p) => p.type === "day")?.value ?? "01";
-    return `${y}-${m}-${d}`;
-  } catch {
-    return new Date(tsSeconds * 1000).toISOString().slice(0, 10);
-  }
 }
 
 async function fetchLiveMarketPayload(): Promise<NasdaqBearLiveData> {
@@ -277,7 +329,9 @@ async function fetchLiveMarketPayload(): Promise<NasdaqBearLiveData> {
   const vixPrev = vixCloses[vixCloses.length - 2] || vixClose;
   const vixAbove40Recent = Math.max(...vixCloses.slice(-120)) >= 40;
 
-  const us10y = tnxBars[tnxBars.length - 1].close / 10;
+  // Yahoo ^TNX may be quoted in percent (e.g. 4.84) or tenths of a percent (48.4)
+  const rawTnx = tnxBars[tnxBars.length - 1].close;
+  const us10y = rawTnx > 20 ? rawTnx / 10 : rawTnx;
 
   const soxCloses = soxBars.map((b) => b.close);
   const soxClose = soxCloses[soxCloses.length - 1];
@@ -331,26 +385,32 @@ export async function GET(req: NextRequest) {
   const now = Date.now();
 
   if (!forceRefresh && cachedPayload && now - cacheTimestamp < CACHE_TTL_MS) {
-    return NextResponse.json(cachedPayload);
+    return NextResponse.json(cachedPayload, { headers: NO_STORE_HEADERS });
   }
 
   try {
     const payload = await fetchLiveMarketPayload();
     cachedPayload = payload;
     cacheTimestamp = now;
-    return NextResponse.json(payload);
+    return NextResponse.json(payload, { headers: NO_STORE_HEADERS });
   } catch (err) {
     const reason = err instanceof Error ? err.message : "Unknown error";
     if (cachedPayload) {
-      return NextResponse.json({
-        ...cachedPayload,
-        fallbackReason: `即時更新失敗（已回退快取）：${reason}`,
-      });
+      return NextResponse.json(
+        {
+          ...cachedPayload,
+          fallbackReason: `即時更新失敗（已回退快取）：${reason}`,
+        },
+        { headers: NO_STORE_HEADERS }
+      );
     }
-    return NextResponse.json({
-      ...DEFAULT_FALLBACK,
-      fetchedAt: new Date().toISOString(),
-      fallbackReason: reason,
-    });
+    return NextResponse.json(
+      {
+        ...DEFAULT_FALLBACK,
+        fetchedAt: new Date().toISOString(),
+        fallbackReason: reason,
+      },
+      { headers: NO_STORE_HEADERS }
+    );
   }
 }

@@ -88,20 +88,6 @@ const FEATURE_MODULES = [
     icon: Brain,
   },
   {
-    title: "量化策略評分",
-    href: "/quant-analysis",
-    tag: "QUANT",
-    desc: "多因子規則引擎、技術指標共振評分與高勝率機會雷達掃描。",
-    icon: TrendingUp,
-  },
-  {
-    title: "期權波動率室",
-    href: "/options-volatility",
-    tag: "IV/HV",
-    desc: "監控隱含波動率 IV、歷史波動率 HV、Put/Call Ratio 與賣方收租視窗。",
-    icon: Activity,
-  },
-  {
     title: "AI 智慧理財",
     href: "/finance",
     tag: "OCR",
@@ -738,7 +724,7 @@ export default function DashboardPage() {
                 <li><Link href="/nasdaq-bear" className="hover:text-[#ffe17c]">納指熊市戰情室</Link></li>
                 <li><Link href="/qqq-workbench" className="hover:text-[#ffe17c]">Q⁴ 量化回測台</Link></li>
                 <li><Link href="/market-monitor" className="hover:text-[#ffe17c]">FRED Market Monitor</Link></li>
-                <li><Link href="/options-volatility" className="hover:text-[#ffe17c]">Options &amp; Volatility</Link></li>
+                <li><Link href="/ai-analysis" className="hover:text-[#ffe17c]">AI 資產分析</Link></li>
               </ul>
             </div>
 
@@ -763,7 +749,7 @@ export default function DashboardPage() {
                   { href: "/nasdaq-bear", icon: ShieldAlert, label: "熊市戰情" },
                   { href: "/qqq-workbench", icon: Layers, label: "Q4回測" },
                   { href: "/transcribe", icon: Mic, label: "語音轉文字" },
-                  { href: "/macro-impact", icon: Calendar, label: "宏觀矩陣" },
+                  { href: "/data", icon: BarChart3, label: "資料庫管理" },
                 ].map((s) => {
                   const Icon = s.icon;
                   return (

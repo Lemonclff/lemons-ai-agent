@@ -227,6 +227,8 @@ export interface OptCheckerInputs {
   ma20Bias: number;
   vix: number;
   belowMa200: "above" | "below";
+  /** 0-100 composite QQQ valuation score from /api/qqq-valuation */
+  valuationScore?: number;
 }
 
 export type ToneKind = "emerald" | "sky" | "amber" | "rose" | "neutral";
@@ -243,6 +245,9 @@ export interface OptFactorResult {
 export interface OptEvaluationResult {
   totalScore: number;
   estWinRate: number;
+  valuationScore: number;
+  valWinRatePct: number;
+  valTierLabel: string;
   ddPct: number;
   rsiTag: string;
   mult: number;
@@ -1511,27 +1516,27 @@ export function evaluateOptimalDca(
 
   const factors: OptFactorResult[] = [];
 
-  // Factor 1: Calendar Window (Max 15)
-  let f1Pts = 8;
+  // Factor 1: Calendar Window (Max 12)
+  let f1Pts = 6;
   let f1Status = "中性窗口";
   let f1Tone: ToneKind = "sky";
   if (dayNum <= 5) {
-    f1Pts = 15;
+    f1Pts = 12;
     f1Status = "1–5日黃金窗口";
     f1Tone = "emerald";
   } else if (ticker === "QQQ" && dayNum <= 10) {
-    f1Pts = 11;
+    f1Pts = 9;
     f1Status = "月初上半段";
     f1Tone = "sky";
   } else if (ticker === "QQQM" && dayNum >= 19 && dayNum <= 22) {
-    f1Pts = 11;
+    f1Pts = 9;
     f1Status = "20日次優窗口";
     f1Tone = "sky";
   } else if (
     (ticker === "QQQ" && dayNum >= 24) ||
     (ticker === "QQQM" && dayNum >= 13 && dayNum <= 16)
   ) {
-    f1Pts = 4;
+    f1Pts = 3;
     f1Status = ticker === "QQQ" ? "月底勝率最低" : "月中勝率偏低";
     f1Tone = "amber";
   }
@@ -1539,29 +1544,29 @@ export function evaluateOptimalDca(
     title: "1. 月曆勝率窗口",
     val: `每月 ${dayNum} 日`,
     pts: f1Pts,
-    maxPts: 15,
+    maxPts: 12,
     badge: f1Status,
     tone: f1Tone,
   });
 
-  // Factor 2: RSI(14) (Max 25)
-  let f2Pts = 12;
+  // Factor 2: RSI(14) (Max 20)
+  let f2Pts = 10;
   let f2Status = "中性動能";
   let f2Tone: ToneKind = "sky";
   if (rsi < 35) {
-    f2Pts = 25;
+    f2Pts = 20;
     f2Status = "超賣強買訊號";
     f2Tone = "emerald";
   } else if (rsi < 45) {
-    f2Pts = 20;
+    f2Pts = 16;
     f2Status = "偏低適合出手";
     f2Tone = "emerald";
   } else if (rsi > 70) {
-    f2Pts = 3;
+    f2Pts = 2;
     f2Status = "超買防追高";
     f2Tone = "rose";
   } else if (rsi > 62) {
-    f2Pts = 7;
+    f2Pts = 6;
     f2Status = "偏熱宜克制";
     f2Tone = "amber";
   }
@@ -1569,25 +1574,25 @@ export function evaluateOptimalDca(
     title: "2. 日線 RSI(14)",
     val: `RSI ${rsi}`,
     pts: f2Pts,
-    maxPts: 25,
+    maxPts: 20,
     badge: f2Status,
     tone: f2Tone,
   });
 
-  // Factor 3: MA20 Deviation (Max 20)
-  let f3Pts = 10;
+  // Factor 3: MA20 Deviation (Max 16)
+  let f3Pts = 8;
   let f3Status = "貼近均線";
   let f3Tone: ToneKind = "sky";
   if (ma20Bias <= -3.0) {
-    f3Pts = 20;
+    f3Pts = 16;
     f3Status = "明顯折價區";
     f3Tone = "emerald";
   } else if (ma20Bias < 0) {
-    f3Pts = 15;
+    f3Pts = 12;
     f3Status = "低於 MA20";
     f3Tone = "emerald";
   } else if (ma20Bias >= 4.0) {
-    f3Pts = 3;
+    f3Pts = 2;
     f3Status = "正乖離過大";
     f3Tone = "rose";
   }
@@ -1595,25 +1600,25 @@ export function evaluateOptimalDca(
     title: "3. MA20 乖離率",
     val: `${ma20Bias > 0 ? "+" : ""}${ma20Bias.toFixed(1)}%`,
     pts: f3Pts,
-    maxPts: 20,
+    maxPts: 16,
     badge: f3Status,
     tone: f3Tone,
   });
 
-  // Factor 4: Drawdown & 200-DMA (Max 25)
-  let f4Pts = 6;
+  // Factor 4: Drawdown & 200-DMA (Max 20)
+  let f4Pts = 5;
   let f4Status = "高位區間";
   let f4Tone: ToneKind = "neutral";
   if (ddPct <= -15 || (belowMa200 && ddPct <= -10)) {
-    f4Pts = 25;
+    f4Pts = 20;
     f4Status = "深跌黃金坑";
     f4Tone = "emerald";
   } else if (ddPct <= -10 || belowMa200) {
-    f4Pts = 20;
+    f4Pts = 16;
     f4Status = "觸發加碼區";
     f4Tone = "emerald";
   } else if (ddPct <= -5) {
-    f4Pts = 13;
+    f4Pts = 10;
     f4Status = "溫和回調";
     f4Tone = "sky";
   }
@@ -1621,21 +1626,21 @@ export function evaluateOptimalDca(
     title: "4. 回撤與 200 日線",
     val: `${ddPct.toFixed(1)}% · ${belowMa200 ? "破線" : "線上"}`,
     pts: f4Pts,
-    maxPts: 25,
+    maxPts: 20,
     badge: f4Status,
     tone: f4Tone,
   });
 
-  // Factor 5: VIX Sentiment (Max 15)
-  let f5Pts = 6;
+  // Factor 5: VIX Sentiment (Max 12)
+  let f5Pts = 5;
   let f5Status = "情緒平穩";
   let f5Tone: ToneKind = "neutral";
   if (vix >= 28) {
-    f5Pts = 15;
+    f5Pts = 12;
     f5Status = "極度恐慌買點";
     f5Tone = "emerald";
   } else if (vix >= 20) {
-    f5Pts = 11;
+    f5Pts = 9;
     f5Status = "波動升溫機會";
     f5Tone = "amber";
   }
@@ -1643,13 +1648,47 @@ export function evaluateOptimalDca(
     title: "5. VIX 恐慌情緒",
     val: `VIX ${vix}`,
     pts: f5Pts,
-    maxPts: 15,
+    maxPts: 12,
     badge: f5Status,
     tone: f5Tone,
   });
 
-  const totalScore = f1Pts + f2Pts + f3Pts + f4Pts + f5Pts;
-  const estWinRate = Math.min(92, Math.max(38, Math.round(36 + totalScore * 0.56)));
+  // Factor 6: QQQ Valuation Model Score (Max 20) & Historical 12M Win-Rate
+  const valuationScore = Math.max(
+    0,
+    Math.min(100, Math.round(inputs.valuationScore ?? 56))
+  );
+  const f6Pts = Math.round((valuationScore / 100) * 20);
+  let valWinRatePct = 76;
+  let valTierLabel = "合理中性";
+  let f6Tone: ToneKind = "sky";
+  if (valuationScore >= 72) {
+    valWinRatePct = 91;
+    valTierLabel = "深度低估";
+    f6Tone = "emerald";
+  } else if (valuationScore >= 54) {
+    valWinRatePct = 84;
+    valTierLabel = "合理偏低";
+    f6Tone = "emerald";
+  } else if (valuationScore < 36) {
+    valWinRatePct = 61;
+    valTierLabel = "估值偏貴";
+    f6Tone = "rose";
+  }
+  factors.push({
+    title: "6. QQQ 估值分數",
+    val: `${valuationScore}分 · 勝率${valWinRatePct}%`,
+    pts: f6Pts,
+    maxPts: 20,
+    badge: valTierLabel,
+    tone: f6Tone,
+  });
+
+  const totalScore = f1Pts + f2Pts + f3Pts + f4Pts + f5Pts + f6Pts;
+  const estWinRate = Math.min(
+    94,
+    Math.max(40, Math.round(32 + totalScore * 0.48 + valWinRatePct * 0.16))
+  );
 
   let mult = 1.0;
   let verdictTitle = "";
@@ -1659,22 +1698,22 @@ export function evaluateOptimalDca(
   if (totalScore >= 80) {
     mult = 2.0;
     verdictTitle = "極佳抄底加碼日（強烈建議投入 2.0× 月供）";
-    verdictDesc = `多項技術與估值因子同步亮綠燈，屬歷史勝率最高之低位吸納區，建議即刻動用備用金翻倍買入 ${ticker}。`;
+    verdictDesc = `技術指標與 QQQ 估值（${valuationScore} 分 / 歷史 12M 勝率 ${valWinRatePct}%）同步亮綠燈，屬高勝率低位吸納區，建議動用備用金翻倍買入 ${ticker}。`;
     tone = "emerald";
   } else if (totalScore >= 62) {
     mult = 1.5;
     verdictTitle = "優質買入日（建議投入 1.5× 加碼月供）";
-    verdictDesc = `現價具備明確安全邊際（回調或 RSI 偏低），適合今日直接執行 ${ticker} 基礎月供並額外加碼 50%。`;
+    verdictDesc = `現價具備明確安全邊際（QQQ 估值 ${valuationScore} 分 · 12M 勝率 ${valWinRatePct}%），適合今日執行 ${ticker} 基礎月供並加碼 50%。`;
     tone = "emerald";
   } else if (totalScore >= 42) {
     mult = 1.0;
     verdictTitle = "適合執行標準月供（投入 1.0× 基礎額）";
-    verdictDesc = `市況處於正常震盪區間，按紀律投入 100% 基礎月供 ${ticker} 即可，保留額外備用池靜待未來回撤 ≥ 10%。`;
+    verdictDesc = `市況與估值（${valuationScore} 分）處於合理區間，按紀律投入 100% 基礎月供 ${ticker} 即可，保留備用池靜待未來回撤 ≥ 10%。`;
     tone = "sky";
   } else {
     mult = 0.75;
     verdictTitle = "短線偏熱（建議先買 75% 防踏空，留 25% 等回調）";
-    verdictDesc = `RSI 偏高或正乖離較大，切忌完全空手踏空！先執行 75% ${ticker} 底倉，其餘 25% 留待回調至 MA20 再補入。`;
+    verdictDesc = `RSI 偏高或估值安全墊偏薄（${valuationScore} 分），切忌空手踏空！先執行 75% ${ticker} 底倉，其餘 25% 留待回調至 MA20 再補入。`;
     tone = "amber";
   }
 
@@ -1684,6 +1723,9 @@ export function evaluateOptimalDca(
   return {
     totalScore,
     estWinRate,
+    valuationScore,
+    valWinRatePct,
+    valTierLabel,
     ddPct,
     rsiTag,
     mult,

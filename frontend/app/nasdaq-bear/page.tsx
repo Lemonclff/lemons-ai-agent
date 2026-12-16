@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import dynamic from "next/dynamic";
 import {
   Activity,
   Award,
@@ -8,6 +9,8 @@ import {
   BarChart3,
   CheckSquare,
   ExternalLink,
+  Scale,
+  RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PageContainer, PageHeader } from "@/components/ui/layout-components";
@@ -22,11 +25,32 @@ import {
 } from "./data";
 import { LiveMarketHeader } from "./components/LiveMarketHeader";
 import { OverviewTab } from "./components/OverviewTab";
-import { HistoryTab } from "./components/HistoryTab";
-import { StrategiesTab } from "./components/StrategiesTab";
-import { SopTab } from "./components/SopTab";
 
-type TabId = "overview" | "history" | "strategies" | "sop";
+const TabSkeleton = () => (
+  <div className="rounded-2xl border-2 border-black bg-[#171e19] text-white shadow-[6px_6px_0px_0px_#000] p-8 flex items-center justify-center gap-3 min-h-[220px]">
+    <RefreshCw size={20} className="animate-spin text-[#ffe17c]" />
+    <span className="text-xs font-extrabold tracking-wide">載入分析模組中…</span>
+  </div>
+);
+
+const QqqValuationPanel = dynamic(
+  () => import("@/components/quant/QqqValuationPanel").then((m) => m.QqqValuationPanel),
+  { ssr: false, loading: TabSkeleton }
+);
+const HistoryTab = dynamic(
+  () => import("./components/HistoryTab").then((m) => m.HistoryTab),
+  { ssr: false, loading: TabSkeleton }
+);
+const StrategiesTab = dynamic(
+  () => import("./components/StrategiesTab").then((m) => m.StrategiesTab),
+  { ssr: false, loading: TabSkeleton }
+);
+const SopTab = dynamic(
+  () => import("./components/SopTab").then((m) => m.SopTab),
+  { ssr: false, loading: TabSkeleton }
+);
+
+type TabId = "overview" | "valuation" | "history" | "strategies" | "sop";
 
 const TABS: Array<{
   id: TabId;
@@ -35,9 +59,10 @@ const TABS: Array<{
   icon: React.ElementType;
 }> = [
   { id: "overview", label: "最高勝率總覽", mobileLabel: "總覽", icon: Award },
+  { id: "valuation", label: "QQQ 估值分析", mobileLabel: "QQQ估值", icon: Scale },
   { id: "history", label: "歷史熊市庫", mobileLabel: "歷史庫", icon: History },
-  { id: "strategies", label: "策略與模擬", mobileLabel: "策略模擬", icon: BarChart3 },
-  { id: "sop", label: "每日開收市 SOP", mobileLabel: "每日 SOP", icon: CheckSquare },
+  { id: "strategies", label: "策略與模擬", mobileLabel: "策略", icon: BarChart3 },
+  { id: "sop", label: "每日開收市 SOP", mobileLabel: "SOP", icon: CheckSquare },
 ];
 
 function liveDataToSignalInputs(
@@ -70,6 +95,7 @@ export default function NasdaqBearPage() {
   const [lastSyncText, setLastSyncText] = useState("");
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [valuationRefreshKey, setValuationRefreshKey] = useState(0);
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const breadthRef = useRef<number>(DEFAULT_LIVE_DATA.breadth50);
@@ -84,9 +110,12 @@ export default function NasdaqBearPage() {
   const fetchLiveMarket = useCallback(
     async (manualTrigger: boolean) => {
       setLoading(true);
+      if (manualTrigger) {
+        setValuationRefreshKey((k) => k + 1);
+      }
       try {
         const res = await fetch(
-          `/api/nasdaq-bear${manualTrigger ? "?refresh=1" : ""}`,
+          `/api/nasdaq-bear?${manualTrigger ? "refresh=1&" : ""}t=${Date.now()}`,
           { cache: "no-store" }
         );
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -100,7 +129,7 @@ export default function NasdaqBearPage() {
           if (manualTrigger) {
             showToast(
               payload.isLive
-                ? "已同步最新即時行情並完成策略判定"
+                ? `已同步最新即時行情（${payload.marketDate} · IXIC ${payload.ixic.close.toFixed(0)}）`
                 : "即時源暫時受限，已載入最新驗證快照"
             );
           }
@@ -191,7 +220,7 @@ export default function NasdaqBearPage() {
         <div
           role="tablist"
           aria-label="納指熊市戰情室分頁"
-          className="grid grid-cols-4 sm:inline-flex gap-1.5 p-1.5 rounded-2xl bg-[#171e19] border-2 border-black shadow-[4px_4px_0px_0px_#000] w-full sm:w-auto"
+          className="grid grid-cols-5 sm:inline-flex gap-1 sm:gap-1.5 p-1.5 rounded-2xl bg-[#171e19] border-2 border-black shadow-[4px_4px_0px_0px_#000] w-full sm:w-auto"
         >
           {TABS.map((tab) => {
             const Icon = tab.icon;
@@ -204,7 +233,7 @@ export default function NasdaqBearPage() {
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-xl px-2 sm:px-4 py-2 min-h-[46px] sm:min-h-[40px] text-[11px] sm:text-xs font-extrabold border-2 transition-all duration-150",
+                  "flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-xl px-1 sm:px-4 py-2 min-h-[46px] sm:min-h-[40px] text-[10px] sm:text-xs font-extrabold border-2 transition-all duration-150",
                   active
                     ? "bg-[#ffe17c] text-black border-black shadow-[2px_2px_0px_0px_#000]"
                     : "border-transparent text-[#b7c6c2] hover:bg-[#272727] hover:text-white"
@@ -225,6 +254,13 @@ export default function NasdaqBearPage() {
           <OverviewTab
             liveData={liveData}
             onGoToSop={() => setActiveTab("sop")}
+          />
+        )}
+        {activeTab === "valuation" && (
+          <QqqValuationPanel
+            refreshKey={valuationRefreshKey}
+            context="bear"
+            onNotify={showToast}
           />
         )}
         {activeTab === "history" && <HistoryTab />}

@@ -22,12 +22,11 @@ const ROUTE_LABELS: Record<string, string> = {
   "qqq-workbench": "Q⁴ 量化回測台",
   "market-monitor": "Market Monitor",
   "ai-analysis": "AI 資產分析",
-  "quant-analysis": "Quant Analysis",
-  "options-volatility": "Options & IV",
-  "macro-impact": "Macro Matrix",
   finance: "AI 智慧理財",
   transcribe: "語音轉文字",
   roster: "智能排更",
+  data: "Database Explorer",
+  share: "共享資料夾",
 };
 
 const QUICK_LINKS = [

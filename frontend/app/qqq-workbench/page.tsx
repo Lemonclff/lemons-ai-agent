@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import dynamic from "next/dynamic";
 import {
   Layers,
   Sparkles,
@@ -9,6 +10,7 @@ import {
   RefreshCw,
   Download,
   RotateCcw,
+  Scale,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PageContainer, PageHeader } from "@/components/ui/layout-components";
@@ -17,6 +19,7 @@ import type {
   DailySignalSnapshot,
   QqqWorkbenchApiPayload,
 } from "@/app/api/qqq-workbench/route";
+import type { QqqValuationPayload } from "@/app/api/qqq-valuation/route";
 import {
   FALLBACK_LIVE_SERIES,
   DEFAULT_CUSTOM_PARAMS,
@@ -31,10 +34,28 @@ import {
   type ScenarioSnapshot,
 } from "./engine";
 import { OptimalDcaTab } from "./components/OptimalDcaTab";
-import { SingleAssetsTab } from "./components/SingleAssetsTab";
-import { CustomPortfoliosTab } from "./components/CustomPortfoliosTab";
 
-type MainTab = "optimal" | "single" | "custom";
+const TabSkeleton = () => (
+  <div className="rounded-2xl border-2 border-black bg-[#171e19] text-white shadow-[6px_6px_0px_0px_#000] p-8 flex items-center justify-center gap-3 min-h-[220px]">
+    <RefreshCw size={20} className="animate-spin text-[#ffe17c]" />
+    <span className="text-xs font-extrabold tracking-wide">載入量化模組中…</span>
+  </div>
+);
+
+const QqqValuationPanel = dynamic(
+  () => import("@/components/quant/QqqValuationPanel").then((m) => m.QqqValuationPanel),
+  { ssr: false, loading: TabSkeleton }
+);
+const SingleAssetsTab = dynamic(
+  () => import("./components/SingleAssetsTab").then((m) => m.SingleAssetsTab),
+  { ssr: false, loading: TabSkeleton }
+);
+const CustomPortfoliosTab = dynamic(
+  () => import("./components/CustomPortfoliosTab").then((m) => m.CustomPortfoliosTab),
+  { ssr: false, loading: TabSkeleton }
+);
+
+type MainTab = "optimal" | "valuation" | "single" | "custom";
 
 const MAIN_TABS: Array<{
   id: MainTab;
@@ -46,21 +67,28 @@ const MAIN_TABS: Array<{
   {
     id: "optimal",
     label: "QQQ／QQQM 最佳月供檢測",
-    mobileLabel: "每日指標月供",
+    mobileLabel: "每日月供",
     icon: Sparkles,
     activeCls: "bg-cyan-500/18 text-cyan-400 border-cyan-500/45",
   },
   {
+    id: "valuation",
+    label: "QQQ 估值分析",
+    mobileLabel: "QQQ估值",
+    icon: Scale,
+    activeCls: "bg-amber-500/18 text-amber-400 border-amber-500/45",
+  },
+  {
     id: "single",
     label: "五大獨立標的定投比較",
-    mobileLabel: "五大獨立定投",
+    mobileLabel: "五大定投",
     icon: BarChart3,
     activeCls: "bg-emerald-500/18 text-emerald-400 border-emerald-500/45",
   },
   {
     id: "custom",
     label: "QQQ×QQQI vs QQQM×TQQQ 組合",
-    mobileLabel: "組合回測對比",
+    mobileLabel: "組合回測",
     icon: SlidersHorizontal,
     activeCls: "bg-fuchsia-500/18 text-fuchsia-400 border-fuchsia-500/45",
   },
@@ -74,6 +102,8 @@ export default function QqqWorkbenchPage() {
   const [isLive, setIsLive] = useState(false);
   const [statusLabel, setStatusLabel] = useState("正在同步最新市場數據…");
   const [loading, setLoading] = useState(false);
+  const [valuationRefreshKey, setValuationRefreshKey] = useState(0);
+  const [valuation, setValuation] = useState<QqqValuationPayload | null>(null);
   const [dailySignals, setDailySignals] = useState<{
     QQQ?: DailySignalSnapshot;
     QQQM?: DailySignalSnapshot;
@@ -90,6 +120,7 @@ export default function QqqWorkbenchPage() {
     ma20Bias: 0.5,
     vix: 18,
     belowMa200: "below",
+    valuationScore: 56,
   });
 
   // Page 2 (Custom Portfolios) state
@@ -119,20 +150,32 @@ export default function QqqWorkbenchPage() {
   const syncLiveMarket = useCallback(
     async (forceRefresh: boolean) => {
       setLoading(true);
+      if (forceRefresh) {
+        setValuationRefreshKey((k) => k + 1);
+      }
       try {
-        const res = await fetch(
-          `/api/qqq-workbench${forceRefresh ? "?refresh=1" : ""}`,
-          { cache: "no-store" }
-        );
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const payload: QqqWorkbenchApiPayload = await res.json();
+        const qs = `${forceRefresh ? "refresh=1&" : ""}t=${Date.now()}`;
+        const [wbRes, valRes] = await Promise.all([
+          fetch(`/api/qqq-workbench?${qs}`, { cache: "no-store" }),
+          fetch(`/api/qqq-valuation?${qs}`, { cache: "no-store" }).catch(() => null),
+        ]);
+        if (!wbRes.ok) throw new Error(`HTTP ${wbRes.status}`);
+        const payload: QqqWorkbenchApiPayload = await wbRes.json();
 
+        let liveValScore: number | undefined;
+        if (valRes && valRes.ok) {
+          const valPayload: QqqValuationPayload = await valRes.json();
+          setValuation(valPayload);
+          liveValScore = valPayload.score;
+        }
+
+        const syncClock = new Date().toLocaleTimeString("zh-Hant", { hour12: false });
         if (payload.ok && payload.monthly) {
           const merged = mergeMonthlyApiSeries(payload.monthly);
           if (merged) {
             setLiveSeries(merged);
             setIsLive(true);
-            setStatusLabel(`即時 API 已同步（截至 ${payload.latestDate}）`);
+            setStatusLabel(`即時 API 已同步（${payload.latestDate} · ${syncClock}）`);
           }
         } else {
           setIsLive(false);
@@ -152,8 +195,11 @@ export default function QqqWorkbenchPage() {
               ma20Bias: Math.min(12, Math.max(-12, activeSig.ma20Bias)),
               vix: Math.min(50, Math.max(10, activeSig.vix)),
               belowMa200: activeSig.belowMa200,
+              valuationScore: liveValScore ?? prev.valuationScore,
             }));
           }
+        } else if (typeof liveValScore === "number") {
+          setOptInputs((prev) => ({ ...prev, valuationScore: liveValScore }));
         }
 
         if (forceRefresh) {
@@ -306,12 +352,12 @@ export default function QqqWorkbenchPage() {
         </div>
       </div>
 
-      {/* Sticky Mobile-First 3-Page Segmented Switcher */}
+      {/* Sticky Mobile-First 4-Page Segmented Switcher */}
       <div className="sticky top-[calc(4rem+env(safe-area-inset-top,0px))] sm:top-[calc(5rem+env(safe-area-inset-top,0px))] z-20 -mx-4 px-4 sm:mx-0 sm:px-0 py-2 bg-[var(--color-surface)] border-b-2 border-black sm:border-b-0 sm:py-0">
         <div
           role="tablist"
           aria-label="Q4 量化回測工作台分頁"
-          className="grid grid-cols-3 sm:inline-flex gap-1.5 p-1.5 rounded-2xl bg-[#171e19] border-2 border-black shadow-[4px_4px_0px_0px_#000] w-full sm:w-auto"
+          className="grid grid-cols-4 sm:inline-flex gap-1.5 p-1.5 rounded-2xl bg-[#171e19] border-2 border-black shadow-[4px_4px_0px_0px_#000] w-full sm:w-auto"
         >
           {MAIN_TABS.map((tab) => {
             const Icon = tab.icon;
@@ -348,6 +394,17 @@ export default function QqqWorkbenchPage() {
             inputs={optInputs}
             onChangeInputs={setOptInputs}
             liveSig={dailySignals[optTicker]}
+            valuation={valuation}
+            onOpenValuation={() => setActiveTab("valuation")}
+            onNotify={showToast}
+          />
+        )}
+
+        {activeTab === "valuation" && (
+          <QqqValuationPanel
+            refreshKey={valuationRefreshKey}
+            initialData={valuation}
+            context="workbench"
             onNotify={showToast}
           />
         )}

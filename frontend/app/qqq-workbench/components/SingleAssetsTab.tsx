@@ -379,11 +379,11 @@ export function SingleAssetsTab({ liveSeries }: SingleAssetsTabProps) {
                 formatter={(v, name) => [fmtUsd(Number(v ?? 0)), String(name ?? "")]}
               />
               <Legend wrapperStyle={{ fontSize: "11px" }} />
-              <Line type="monotone" dataKey="QQQ" stroke="#38BDF8" strokeWidth={2.2} dot={false} />
-              <Line type="monotone" dataKey="QQQM" stroke="#818CF8" strokeWidth={2} strokeDasharray="5 3" dot={false} />
-              <Line type="monotone" dataKey="QQQI" stroke="#10B981" strokeWidth={2.2} dot={false} />
-              <Line type="monotone" dataKey="TQQQ" stroke="#E879F9" strokeWidth={2.2} dot={false} />
-              <Line type="monotone" dataKey="BGF" name="貝萊德 MDis" stroke="#2DD4BF" strokeWidth={2.4} dot={false} />
+              <Line isAnimationActive={false} type="monotone" dataKey="QQQ" stroke="#38BDF8" strokeWidth={2.2} dot={false} />
+              <Line isAnimationActive={false} type="monotone" dataKey="QQQM" stroke="#818CF8" strokeWidth={2} strokeDasharray="5 3" dot={false} />
+              <Line isAnimationActive={false} type="monotone" dataKey="QQQI" stroke="#10B981" strokeWidth={2.2} dot={false} />
+              <Line isAnimationActive={false} type="monotone" dataKey="TQQQ" stroke="#E879F9" strokeWidth={2.2} dot={false} />
+              <Line isAnimationActive={false} type="monotone" dataKey="BGF" name="貝萊德 MDis" stroke="#2DD4BF" strokeWidth={2.4} dot={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -423,10 +423,10 @@ export function SingleAssetsTab({ liveSeries }: SingleAssetsTabProps) {
                   formatter={(v, name) => [`${Number(v ?? 0).toFixed(1)}%`, String(name ?? "")]}
                 />
                 <Legend wrapperStyle={{ fontSize: "11px" }} />
-                <Area type="monotone" dataKey="TQQQ" stroke="#E879F9" fill="#E879F9" fillOpacity={0.12} strokeWidth={1.8} />
-                <Area type="monotone" dataKey="QQQ" stroke="#38BDF8" fill="#38BDF8" fillOpacity={0.1} strokeWidth={1.8} />
-                <Area type="monotone" dataKey="QQQI" stroke="#10B981" fill="#10B981" fillOpacity={0.1} strokeWidth={1.8} />
-                <Area type="monotone" dataKey="BGF" name="貝萊德 MDis" stroke="#2DD4BF" fill="#2DD4BF" fillOpacity={0.14} strokeWidth={2} />
+                <Area isAnimationActive={false} type="monotone" dataKey="TQQQ" stroke="#E879F9" fill="#E879F9" fillOpacity={0.12} strokeWidth={1.8} />
+                <Area isAnimationActive={false} type="monotone" dataKey="QQQ" stroke="#38BDF8" fill="#38BDF8" fillOpacity={0.1} strokeWidth={1.8} />
+                <Area isAnimationActive={false} type="monotone" dataKey="QQQI" stroke="#10B981" fill="#10B981" fillOpacity={0.1} strokeWidth={1.8} />
+                <Area isAnimationActive={false} type="monotone" dataKey="BGF" name="貝萊德 MDis" stroke="#2DD4BF" fill="#2DD4BF" fillOpacity={0.14} strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -461,7 +461,7 @@ export function SingleAssetsTab({ liveSeries }: SingleAssetsTabProps) {
                   contentStyle={tooltipStyle}
                   formatter={(v) => [fmtUsd(Number(v ?? 0)), "累計實收息"]}
                 />
-                <Bar dataKey="income" radius={[6, 6, 0, 0]} maxBarSize={44}>
+                <Bar isAnimationActive={false} dataKey="income" radius={[6, 6, 0, 0]} maxBarSize={44}>
                   {divData.map((entry) => (
                     <Cell key={entry.name} fill={entry.color} />
                   ))}
