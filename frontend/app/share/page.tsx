@@ -1012,6 +1012,27 @@ function Viewer({
   onRename: () => void;
 }) {
   const touch = useRef<{ x: number; y: number } | null>(null);
+  const [videoErr, setVideoErr] = useState<string | null>(null);
+  const [copiedUrl, setCopiedUrl] = useState(false);
+  const [signedToken, setSignedToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    setVideoErr(null);
+    setCopiedUrl(false);
+    setSignedToken(null);
+    if (item.kind === "video" || item.kind === "audio") {
+      let alive = true;
+      fetch(`/api/share/sign?path=${encodeURIComponent(item.path)}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (alive && j?.ok && j.token) setSignedToken(j.token);
+        })
+        .catch(() => {});
+      return () => {
+        alive = false;
+      };
+    }
+  }, [item.path, item.kind]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1027,6 +1048,31 @@ function Viewer({
       document.body.style.overflow = prev;
     };
   }, [onClose, onPrev, onNext]);
+
+  const absSignedUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}${fileUrl(item.path)}${signedToken ? `&st=${encodeURIComponent(signedToken)}` : ""}`
+      : fileUrl(item.path);
+
+  const handleCopyUrl = async () => {
+    let urlToCopy = absSignedUrl;
+    if (!signedToken && (item.kind === "video" || item.kind === "audio")) {
+      try {
+        const res = await fetch(`/api/share/sign?path=${encodeURIComponent(item.path)}`, { cache: "no-store" });
+        const j = await res.json();
+        if (j?.ok && j.token) {
+          setSignedToken(j.token);
+          urlToCopy = `${window.location.origin}${fileUrl(item.path)}&st=${encodeURIComponent(j.token)}`;
+        }
+      } catch {
+        // fallback
+      }
+    }
+    navigator.clipboard?.writeText(urlToCopy).then(() => {
+      setCopiedUrl(true);
+      setTimeout(() => setCopiedUrl(false), 2200);
+    });
+  };
 
   return (
     <div
@@ -1070,18 +1116,73 @@ function Viewer({
       </div>
 
       {/* stage */}
-      <div className="relative flex-1 min-h-0 flex items-center justify-center bg-[#171e19]">
+      <div className="relative flex-1 min-h-0 flex items-center justify-center bg-[#171e19] p-2">
         {item.kind === "image" ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={item.path} src={fileUrl(item.path)} alt={item.name} className="max-w-full max-h-full object-contain" />
         ) : item.kind === "video" ? (
-          <video key={item.path} src={fileUrl(item.path)} controls autoPlay playsInline className="max-w-full max-h-full" />
+          videoErr ? (
+            <div className="max-w-md w-full rounded-2xl border-2 border-black bg-[#ffe17c] text-black p-5 shadow-[6px_6px_0px_0px_#000] space-y-3 text-center">
+              <div className="font-display text-base font-extrabold">
+                瀏覽器無法直接解碼此影片格式
+              </div>
+              <p className="text-xs font-bold leading-relaxed text-black/80">
+                {videoErr}
+              </p>
+              <p className="text-[11px] font-bold text-black/70">
+                常見原因：影片採用 H.265 / HEVC（hev1）編碼或非瀏覽器支援的音訊格式。建議直接下載，或在手機使用 VLC / nPlayer 開啟。
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                {signedToken && (
+                  <a
+                    href={`vlc://${absSignedUrl}`}
+                    className="neo-btn inline-flex items-center gap-1.5 bg-[#171e19] text-[#ffe17c] px-4 min-h-[40px] text-xs font-extrabold"
+                  >
+                    <Play size={14} /> 用 VLC 播放
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={handleCopyUrl}
+                  className="neo-btn inline-flex items-center gap-1.5 bg-white text-black px-4 min-h-[40px] text-xs font-extrabold"
+                >
+                  {copiedUrl ? "已複製 VLC 連結 ✓" : "複製 VLC 連結（6h 有效）"}
+                </button>
+                <a
+                  href={fileUrl(item.path, true)}
+                  download={item.name}
+                  className="neo-btn inline-flex items-center gap-1.5 bg-[#b7c6c2] text-black px-4 min-h-[40px] text-xs font-extrabold"
+                >
+                  <Download size={14} /> 下載
+                </a>
+              </div>
+            </div>
+          ) : (
+            <video
+              key={item.path}
+              src={fileUrl(item.path)}
+              controls
+              playsInline
+              preload="metadata"
+              onError={(e) => {
+                const err = e.currentTarget.error;
+                const codeMap: Record<number, string> = {
+                  1: "載入中斷（MEDIA_ERR_ABORTED）",
+                  2: "網路連線中斷（MEDIA_ERR_NETWORK）",
+                  3: "影片解碼失敗（MEDIA_ERR_DECODE — 常見於 H.265 / HEVC 編碼）",
+                  4: "瀏覽器不支援此影片編碼（MEDIA_ERR_SRC_NOT_SUPPORTED — 例如 HEVC hev1 / MKV）",
+                };
+                setVideoErr(codeMap[err?.code || 4] || "無法載入影片");
+              }}
+              className="max-w-full max-h-full rounded-xl border-2 border-black bg-black"
+            />
+          )
         ) : (
           <div className="flex flex-col items-center gap-4 p-6">
             <div className="w-24 h-24 rounded-2xl bg-[#b7c6c2] border-2 border-black flex items-center justify-center">
               <FileAudio size={44} />
             </div>
-            <audio key={item.path} src={fileUrl(item.path)} controls autoPlay className="w-72 max-w-full" />
+            <audio key={item.path} src={fileUrl(item.path)} controls className="w-72 max-w-full" />
           </div>
         )}
 
@@ -1115,6 +1216,15 @@ function Viewer({
         {total > 1 && (
           <button type="button" onClick={onPrev} className="sm:hidden h-11 w-11 rounded-xl bg-white text-black border-2 border-black flex items-center justify-center" aria-label="Previous">
             <ChevronLeft size={18} />
+          </button>
+        )}
+        {(item.kind === "video" || item.kind === "audio") && (
+          <button
+            type="button"
+            onClick={handleCopyUrl}
+            className="h-11 px-3.5 rounded-xl bg-[#b7c6c2] text-black border-2 border-black shadow-[3px_3px_0px_0px_#000] inline-flex items-center gap-1.5 text-xs font-extrabold"
+          >
+            <Play size={14} /> {copiedUrl ? "已複製 ✓" : "VLC 連結"}
           </button>
         )}
         <a

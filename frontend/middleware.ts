@@ -28,6 +28,12 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
+  // Allow /api/share/file through when carrying a signed stream token (?st=...)
+  // (The route handler strictly verifies the HMAC signature, exact file path, and expiry)
+  if (pathname === "/api/share/file" && req.nextUrl.searchParams.has("st")) {
+    return NextResponse.next();
+  }
+
   // Check for auth cookie (API routes verify actual token)
   const token = req.cookies.get("auth_token")?.value;
   if (!token) {

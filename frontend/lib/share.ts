@@ -7,6 +7,7 @@
  */
 import fs from "fs";
 import path from "path";
+import { createHmac, timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyToken, type TokenPayload } from "@/lib/auth";
 
@@ -79,6 +80,54 @@ export function requireAdmin(
     return { ok: false, res: NextResponse.json({ error: "Admin only" }, { status: 403 }) };
   }
   return { ok: true, user: payload };
+}
+
+const STREAM_SECRET = process.env.ACCESS_PASSWORD || "change-me-in-env-local";
+
+/** Mint a short-lived HMAC-SHA256 token bound to a single file path (for VLC / external players). */
+export function signStreamToken(relPath: string, ttlMs = 6 * 60 * 60 * 1000): string {
+  const norm = parseRel(relPath).join("/");
+  const payload = JSON.stringify({ p: norm, exp: Date.now() + ttlMs, k: "share-stream" });
+  const b64 = Buffer.from(payload).toString("base64url");
+  const sig = createHmac("sha256", STREAM_SECRET).update(b64).digest("base64url");
+  return `${b64}.${sig}`;
+}
+
+export function verifyStreamToken(token: string, expectedRelPath: string): boolean {
+  try {
+    const [b64, sig] = token.split(".");
+    if (!b64 || !sig) return false;
+    const expectedSig = createHmac("sha256", STREAM_SECRET).update(b64).digest("base64url");
+    if (
+      sig.length !== expectedSig.length ||
+      !timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig))
+    ) {
+      return false;
+    }
+    const data = JSON.parse(Buffer.from(b64, "base64url").toString()) as {
+      p?: string;
+      exp?: number;
+      k?: string;
+    };
+    if (data.k !== "share-stream" || !data.exp || data.exp < Date.now()) return false;
+    const normExpected = parseRel(expectedRelPath).join("/");
+    return data.p === normExpected;
+  } catch {
+    return false;
+  }
+}
+
+export function requireAdminOrStreamToken(
+  req: NextRequest,
+  rawPath: string | null
+): { ok: true } | { ok: false; res: NextResponse } {
+  const st = req.nextUrl.searchParams.get("st");
+  if (st && rawPath && verifyStreamToken(st, rawPath)) {
+    return { ok: true };
+  }
+  const admin = requireAdmin(req);
+  if (admin.ok) return { ok: true };
+  return { ok: false, res: admin.res };
 }
 
 /* ---------------- Path safety ---------------- */

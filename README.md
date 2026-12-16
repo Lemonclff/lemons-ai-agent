@@ -1038,11 +1038,11 @@ Institutional-grade quantitative backtest and daily DCA workbench powered by ser
 
 ### 3.12 共享資料夾 (Admin Share Folder)
 
-> **Page**: `/share` (Admin only, hidden from non-admin Sidebar) &nbsp;|&nbsp; **API**: `GET/POST/DELETE /api/share`, `GET /api/share/file`, `POST /api/share/upload`
+> **Page**: `/share` (Admin only, hidden from non-admin Sidebar) &nbsp;|&nbsp; **API**: `GET/POST/DELETE /api/share`, `HEAD/GET /api/share/file`, `GET /api/share/sign`, `POST /api/share/upload`
 
-Mobile-optimized file manager for `C:\ShareDashboard` (configurable via `SHARE_FOLDER_PATH`) accessible over VPN or Cloudflare Tunnel:
-- **Security**: Enforces `isAdmin` HMAC verification on every route, `path.resolve` + `fs.realpath` containment (blocks `..`, symlinks/junctions, NTFS ADS `:`, and Windows reserved names), and `Content-Security-Policy: sandbox` + `nosniff` on file streaming.
-- **Capabilities**: Image/video/audio/PDF lightbox preview, multi-file upload with XHR progress bar, new folder creation, rename, delete, and search/filter.
+Mobile-optimized file manager for `C:\ShareDashboard` (configurable via `SHARE_ROOT`) accessible over VPN or Cloudflare Tunnel:
+- **Security**: Enforces `isAdmin` HMAC verification on every route, `path.resolve` + `fs.realpath` containment (blocks `..`, symlinks/junctions, NTFS ADS `:`, and Windows reserved names), `nosniff` + `CSP: sandbox` on non-media files, and 6-hour single-file HMAC stream tokens (`?st=...`) for external players (VLC/Infuse/nPlayer) without exposing admin cookies.
+- **Capabilities**: Image/video/audio/PDF lightbox preview, bounded 4 MB HTTP Range streaming (`HEAD` + `206 Partial Content`), one-click VLC link copy/launch, multi-file upload with XHR progress bar, new folder creation, rename, delete, and search/filter.
 
 ---
 

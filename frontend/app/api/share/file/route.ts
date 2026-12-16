@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 import { Readable } from "stream";
 import {
-  requireAdmin,
+  requireAdminOrStreamToken,
   resolveSafe,
   extOf,
   MIME,
@@ -15,13 +15,39 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** GET /api/share/file?path=a/b.mp4[&download=1]  — streams with HTTP Range support */
-export async function GET(req: NextRequest) {
-  const auth = requireAdmin(req);
+/** Cap open-ended Range requests (e.g. bytes=0-) to 4MB so huge MP4s stream & seek fast over Cloudflare Tunnel / mobile Safari */
+const OPEN_RANGE_CHUNK_BYTES = 4 * 1024 * 1024;
+
+function buildCommonHeaders(name: string, st: fs.Stats, download: boolean) {
+  const inline = !download && isInlineSafe(name);
+  const mime = MIME[extOf(name)] || "application/octet-stream";
+  const isMedia =
+    mime.startsWith("video/") || mime.startsWith("audio/") || mime.startsWith("image/");
+
+  const headers = new Headers();
+  headers.set("Content-Type", inline ? mime : "application/octet-stream");
+  headers.set("Accept-Ranges", "bytes");
+  headers.set("Cache-Control", "private, max-age=0, must-revalidate");
+  headers.set("ETag", `"${st.size}-${Math.floor(st.mtimeMs)}"`);
+  headers.set("X-Content-Type-Options", "nosniff");
+  if (!isMedia) {
+    headers.set("Content-Security-Policy", "sandbox; default-src 'none'");
+  }
+  headers.set(
+    "Content-Disposition",
+    `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(name)}`
+  );
+  return headers;
+}
+
+/** HEAD /api/share/file?path=a/b.mp4 — lets Safari / VLC / native players probe size & Range support */
+export async function HEAD(req: NextRequest) {
+  const rawPath = req.nextUrl.searchParams.get("path");
+  const auth = requireAdminOrStreamToken(req, rawPath);
   if (!auth.ok) return auth.res;
 
   try {
-    const { abs } = await resolveSafe(req.nextUrl.searchParams.get("path"), {
+    const { abs } = await resolveSafe(rawPath, {
       mustExist: true,
     });
     const st = await fs.promises.stat(abs);
@@ -29,22 +55,32 @@ export async function GET(req: NextRequest) {
 
     const name = path.basename(abs);
     const download = req.nextUrl.searchParams.get("download") === "1";
-    const inline = !download && isInlineSafe(name);
-    const mime = MIME[extOf(name)] || "application/octet-stream";
+    const headers = buildCommonHeaders(name, st, download);
+    headers.set("Content-Length", String(st.size));
+    return new NextResponse(null, { status: 200, headers });
+  } catch (e) {
+    return handleError(e);
+  }
+}
 
-    const headers = new Headers();
-    headers.set("Content-Type", inline ? mime : "application/octet-stream");
-    headers.set("Accept-Ranges", "bytes");
-    headers.set("Cache-Control", "private, max-age=0, must-revalidate");
-    headers.set("ETag", `"${st.size}-${Math.floor(st.mtimeMs)}"`);
-    headers.set("X-Content-Type-Options", "nosniff");
-    headers.set("Content-Security-Policy", "sandbox; default-src 'none'; media-src 'self'; img-src 'self'");
-    headers.set(
-      "Content-Disposition",
-      `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(name)}`
-    );
+/** GET /api/share/file?path=a/b.mp4[&download=1] — streams with bounded HTTP Range support */
+export async function GET(req: NextRequest) {
+  const rawPath = req.nextUrl.searchParams.get("path");
+  const auth = requireAdminOrStreamToken(req, rawPath);
+  if (!auth.ok) return auth.res;
 
-    if (req.headers.get("if-none-match") === headers.get("ETag")) {
+  try {
+    const { abs } = await resolveSafe(rawPath, {
+      mustExist: true,
+    });
+    const st = await fs.promises.stat(abs);
+    if (!st.isFile()) throw new ShareError("Not a file", 400);
+
+    const name = path.basename(abs);
+    const download = req.nextUrl.searchParams.get("download") === "1";
+    const headers = buildCommonHeaders(name, st, download);
+
+    if (!req.headers.get("range") && req.headers.get("if-none-match") === headers.get("ETag")) {
       return new NextResponse(null, { status: 304, headers });
     }
 
@@ -66,7 +102,12 @@ export async function GET(req: NextRequest) {
         start = Math.max(0, st.size - suffix);
       } else {
         start = Number(m[1]);
-        if (m[2] !== "") end = Math.min(Number(m[2]), st.size - 1);
+        if (m[2] !== "") {
+          end = Math.min(Number(m[2]), st.size - 1);
+        } else if (!download) {
+          // Bounded 4MB chunk for open-ended Range requests so mobile/Cloudflare seeking is instant
+          end = Math.min(start + OPEN_RANGE_CHUNK_BYTES - 1, st.size - 1);
+        }
       }
       if (start > end || start >= st.size) {
         return new NextResponse(null, {
@@ -82,9 +123,17 @@ export async function GET(req: NextRequest) {
 
     if (st.size === 0) return new NextResponse(null, { status: 200, headers });
 
-    const nodeStream = fs.createReadStream(abs, { start, end });
-    // Abort file read if client disconnects (e.g., video seek)
-    req.signal.addEventListener("abort", () => nodeStream.destroy());
+    const nodeStream = fs.createReadStream(abs, {
+      start,
+      end,
+      highWaterMark: 256 * 1024,
+    });
+    const cleanup = () => {
+      if (!nodeStream.destroyed) nodeStream.destroy();
+    };
+    req.signal.addEventListener("abort", cleanup, { once: true });
+    nodeStream.on("error", cleanup);
+
     const web = Readable.toWeb(nodeStream) as unknown as ReadableStream;
     return new NextResponse(web, { status, headers });
   } catch (e) {
